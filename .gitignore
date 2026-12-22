@@ -1,0 +1,8 @@
+# Ne jamais versionner de secrets ni de données de visiteurs
+.env
+*.env
+*.log
+*.bak
+*.sql
+x-*.tar.gz
+y-*.tar.gz

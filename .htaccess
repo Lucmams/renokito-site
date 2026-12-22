@@ -1,0 +1,27 @@
+DirectoryIndex index.html index.php
+Options -Indexes
+<IfModule mod_headers.c>
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "SAMEORIGIN"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+Header always set Strict-Transport-Security "max-age=31536000"
+</IfModule>
+<FilesMatch "\.(zip|bak|log|csv|sql|env|ini)$">
+Require all denied
+</FilesMatch>
+RewriteEngine On
+RewriteRule ^boutique/?$ /ch/guides.html [R=301,L]
+RewriteRule ^galerie/?$ /ch/galerie.html [R=301,L]
+RewriteRule ^contact/?$ /ch/contact.html [R=301,L]
+RewriteRule ^ressources/?$ /ch/ressources.html [R=301,L]
+RewriteRule ^panier/?$ /ch/guides.html [R=301,L]
+RewriteRule ^guide/guide-3-devis/?$ /ch/guide-3-devis.html [R=301,L]
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresByType image/webp "access plus 30 days"
+ExpiresByType image/png "access plus 30 days"
+ExpiresByType font/woff2 "access plus 1 year"
+ExpiresByType text/css "access plus 1 day"
+ExpiresByType application/javascript "access plus 1 day"
+</IfModule>

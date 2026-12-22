@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>renokito · Guides pour vos travaux de rénovation</title>
+<meta name="description" content="Comparer ses devis et suivre son chantier : guides et outils conçus par un architecte. Éditions Suisse romande, France et États-Unis.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='-12%20-12%20218%20218'%3E%3Crect%20x='-12'%20y='-12'%20width='218'%20height='218'%20rx='28'%20fill='%231B304A'/%3E%3Crect%20x='9'%20y='9'%20width='176'%20height='176'%20fill='none'%20stroke='%23F4EFE6'%20stroke-width='18'/%3E%3Cpath%20d='M45%20156V55h28v25C78%2072%2090%2058%2099%2055h29v29H96C84%2085%2075%2095%2073%20107v49z'%20fill='%23F4EFE6'/%3E%3Crect%20x='77'%20y='123'%20width='33'%20height='33'%20fill='%23E8743B'/%3E%3C/svg%3E">
+<link rel="alternate" hreflang="fr-CH" href="https://renokito.com/ch/kit-chantier.html"><link rel="alternate" hreflang="fr-FR" href="https://renokito.com/fr/kit-chantier.html"><link rel="alternate" hreflang="en-US" href="https://renokito.com/us/renovation-tracker.html"><link rel="alternate" hreflang="x-default" href="https://renokito.com/">
+<link rel="preload" href="/assets/fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=cd5227d6">
+</head>
+<body class="chooser">
+<main class="band chooser-main">
+  <div class="wrap">
+    <a class="logo" href="#" aria-label="renokito"><svg width="30" height="30" viewBox="0 0 194 194" aria-hidden="true"><rect class="lg-fr" x="9" y="9" width="176" height="176" fill="none" stroke-width="18"/><path class="lg-r" d="M45 156V55h28v25C78 72 90 58 99 55h29v29H96C84 85 75 95 73 107v49z"/><rect class="lg-dot" x="77" y="123" width="33" height="33"/></svg>renokito</a>
+    <h1>Où se trouve votre chantier&nbsp;?<span lang="en">Where is your project?</span></h1>
+    <nav class="ed-cards" aria-label="Choisir l’édition / Choose your edition"><a class="ed-card" href="/ch/kit-chantier.html" data-ed="ch" hreflang="fr-CH" lang="fr"><span class="ed-code">CH</span><strong>Suisse romande</strong><small>Prix en CHF, TVA 8,1&nbsp;%, codes CFC</small><span class="ed-go">Choisir →</span></a><a class="ed-card" href="/fr/kit-chantier.html" data-ed="fr" hreflang="fr-FR" lang="fr"><span class="ed-code">FR</span><strong>France</strong><small>Prix en euros, TVA 5,5 / 10 / 20&nbsp;%, décennale</small><span class="ed-go">Choisir →</span></a><a class="ed-card" href="/us/renovation-tracker.html" data-ed="us" hreflang="en-US" lang="en"><span class="ed-code">US</span><strong>United States</strong><small>Prices in USD, permits, licenses, lien waivers</small><span class="ed-go">Select →</span></a></nav>
+  </div>
+</main>
+<script>
+(function () {
+  var map = {"ch": "/ch/kit-chantier.html", "fr": "/fr/kit-chantier.html", "us": "/us/renovation-tracker.html"};
+  function pick() {
+    var tz = '', lang = (navigator.language || '').toLowerCase();
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    if (tz === 'Europe/Zurich' || /-ch$/.test(lang)) return 'ch';
+    if (lang.indexOf('fr') === 0 || tz === 'Europe/Paris') return 'fr';
+    return 'us';
+  }
+  var saved = null;
+  try { saved = localStorage.getItem('rk-edition'); } catch (e) {}
+  document.querySelectorAll('[data-ed]').forEach(function (a) {
+    a.addEventListener('click', function () { try { localStorage.setItem('rk-edition', a.dataset.ed); } catch (e) {} });
+  });
+  if (true && !/[?&]choisir/.test(location.search)) location.replace(map[saved && map[saved] ? saved : pick()]);
+})();
+</script>
+</body>
+</html>
