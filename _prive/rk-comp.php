@@ -38,7 +38,11 @@ function rkc_json($data, int $code = 200): void {
 function rkc_valid_id(string $id): bool { return (bool)preg_match('/^[a-f0-9]{16}$/', $id); }
 function rkc_job_dir(string $id): string { return rkc_dir('jobs') . '/' . $id; }
 function rkc_meta(string $id): ?array { $f = rkc_job_dir($id) . '/meta.json'; return is_file($f) ? json_decode((string)file_get_contents($f), true) : null; }
-function rkc_save_meta(string $id, array $m): void { file_put_contents(rkc_job_dir($id) . '/meta.json', json_encode($m, JSON_UNESCAPED_UNICODE), LOCK_EX); }
+/* Écriture en deux temps (fichier temporaire puis renommage) : la page interroge l'état pendant l'analyse et ne doit jamais lire un fichier à moitié écrit. */
+function rkc_save_meta(string $id, array $m): void {
+    $f = rkc_job_dir($id) . '/meta.json'; $tmp = $f . '.' . bin2hex(random_bytes(4)) . '.tmp';
+    if (file_put_contents($tmp, json_encode($m, JSON_UNESCAPED_UNICODE)) !== false) rename($tmp, $f);
+}
 function rkc_check_token(array $m, string $t): bool { return isset($m['token']) && hash_equals($m['token'], $t); }
 
 /* ---------- Journal et limites ---------- */
@@ -158,7 +162,7 @@ Règles générales :
 - Données personnelles : ne recopie jamais le nom, l'adresse, le téléphone ou l'e-mail du client. Les noms des entreprises peuvent être cités.
 - Si un fichier n'est pas un devis de travaux, dis-le dans les alertes et ignore-le pour la comparaison.
 - Écris en {$c['langue']}, avec des phrases courtes et simples, sans jargon (ou en l'expliquant). Pas de majuscules d'emphase, pas d'emoji.
-- Réponds uniquement en appelant l'outil rendre_comparaison.
+- Réponds uniquement en appelant l'outil rendre_comparaison, une seule fois, avec la comparaison complète. N'écris aucun texte en dehors de cet appel.
 TXT;
 }
 
@@ -235,14 +239,16 @@ function rkc_call_api(array $meta, string $dir): array {
         "Compare-les et réponds avec l'outil rendre_comparaison."];
     $body = [
         'model' => rkc_model(),
-        'max_tokens' => 16000,
+        'max_tokens' => 24000,   // réflexion du modèle comprise
         'system' => rkc_system_prompt($meta['ed']),
         'tools' => [['name' => 'rendre_comparaison', 'description' => 'Renvoie la comparaison structurée des devis.', 'input_schema' => rkc_schema()]],
-        'tool_choice' => ['type' => 'tool', 'name' => 'rendre_comparaison'],
+        // Les modèles récents refusent (erreur 400) un outil imposé : on le demande dans les consignes, puis on vérifie la réponse.
+        'tool_choice' => ['type' => 'auto', 'disable_parallel_tool_use' => true],
         'messages' => [['role' => 'user', 'content' => $content]],
     ];
+    if (preg_match('/^claude-(sonnet|opus|haiku|fable)-(5|4-[6-9])/', $body['model'])) $body['output_config'] = ['effort' => 'medium'];
     $payload = json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    $last = ['ok' => false, 'err' => 'api'];
+    $last = ['ok' => false, 'err' => 'api']; $t0 = time();
     for ($try = 0; $try < 3; $try++) {
         if ($try > 0) sleep(4 * $try);
         $ch = curl_init(getenv('RKC_API_URL') ?: 'https://api.anthropic.com/v1/messages');
@@ -258,13 +264,31 @@ function rkc_call_api(array $meta, string $dir): array {
         if ($raw === false) { $last = ['ok' => false, 'err' => 'reseau', 'detail' => $cerr]; continue; }
         $res = json_decode($raw, true);
         if ($code === 429 || $code >= 500) { $last = ['ok' => false, 'err' => 'surcharge', 'detail' => $code]; continue; }
-        if ($code !== 200) return ['ok' => false, 'err' => 'api', 'detail' => $code . ' ' . substr((string)($res['error']['message'] ?? $raw), 0, 300)];
-        foreach ($res['content'] ?? [] as $blk)
-            if (($blk['type'] ?? '') === 'tool_use' && ($blk['name'] ?? '') === 'rendre_comparaison')
-                return ['ok' => true, 'data' => $blk['input'], 'usage' => $res['usage'] ?? null, 'stop' => $res['stop_reason'] ?? ''];
-        return ['ok' => false, 'err' => 'format', 'detail' => $res['stop_reason'] ?? ''];
+        if ($code !== 200) return ['ok' => false, 'err' => rkc_api_err($code, (string)($res['error']['message'] ?? '')), 'detail' => $code . ' ' . substr((string)($res['error']['message'] ?? $raw), 0, 300)];
+        $stop = (string)($res['stop_reason'] ?? '');
+        if ($stop === 'tool_use') foreach ($res['content'] ?? [] as $blk)
+            if (($blk['type'] ?? '') === 'tool_use' && ($blk['name'] ?? '') === 'rendre_comparaison' && rkc_result_ok($blk['input'] ?? null))
+                return ['ok' => true, 'data' => $blk['input'], 'usage' => $res['usage'] ?? null, 'stop' => $stop];
+        // Réponse incomplète ou sans tableau : un seul nouvel essai, et seulement s'il reste du temps.
+        $last = ['ok' => false, 'err' => 'format', 'detail' => $stop];
+        if ($stop === 'refusal' || $stop === 'max_tokens' || $try > 0 || time() - $t0 > 60) return $last;
     }
     return $last;
+}
+/* Nature d'un refus de l'API : clé, crédit épuisé, ou demande invalide. */
+function rkc_api_err(int $code, string $msg): string {
+    if ($code === 401 || $code === 403) return 'cle';
+    if ($code === 402 || stripos($msg, 'credit balance') !== false) return 'credit';
+    return 'api';
+}
+/* La réponse contient-elle tout ce que la page affiche ? */
+function rkc_result_ok($d): bool {
+    if (!is_array($d)) return false;
+    foreach (['projet', 'devis', 'postes', 'alertes', 'questions', 'synthese', 'a_verifier'] as $k) if (!isset($d[$k]) || !is_array($d[$k])) return false;
+    if (!$d['devis'] || !$d['postes']) return false;
+    foreach ($d['devis'] as $x) if (!is_array($x) || empty($x['ref'])) return false;
+    foreach ($d['postes'] as $x) if (!is_array($x) || !is_array($x['valeurs'] ?? null)) return false;
+    return true;
 }
 
 /* ---------- Contrôles faits par le serveur (pas par l'IA) ---------- */
