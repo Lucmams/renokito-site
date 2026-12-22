@@ -52,19 +52,22 @@ function rkc_log_rows(): array {
     if (is_file($f)) foreach (file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $i => $l) {
         if ($i === 0) continue;
         $p = explode(';', $l);
-        if (count($p) >= 5) $rows[] = ['t' => strtotime($p[0]), 'email' => $p[1], 'ip' => $p[2], 'ed' => $p[3], 'n' => (int)$p[4]];
+        if (count($p) >= 5) $rows[] = ['t' => strtotime($p[0]), 'email' => $p[1], 'ip' => $p[2], 'ed' => $p[3], 'n' => (int)$p[4], 'id' => $p[6] ?? ''];
     }
     return $rows;
 }
-function rkc_log_add(string $email, string $ip, string $ed, int $n, string $lettre): void {
+function rkc_log_add(string $email, string $ip, string $ed, int $n, string $lettre, string $id = ''): void {
     $f = rkc_log_path(); $new = !is_file($f);
     if ($fh = fopen($f, 'a')) {
         flock($fh, LOCK_EX);
-        if ($new) fwrite($fh, "date;email;ip;edition;nb_devis;conseils\n");
-        fwrite($fh, date('Y-m-d H:i:s') . ';' . str_replace(';', '', $email) . ';' . hash('sha256', $ip . '|rk') . ';' . $ed . ';' . $n . ';' . $lettre . "\n");
+        if ($new) fwrite($fh, "date;email;ip;edition;nb_devis;conseils;analyse\n");
+        fwrite($fh, date('Y-m-d H:i:s') . ';' . str_replace(';', '', $email) . ';' . hash('sha256', $ip . '|rk') . ';' . $ed . ';' . $n . ';' . $lettre . ';' . $id . "\n");
         flock($fh, LOCK_UN); fclose($fh);
     }
 }
+/* Analyses qui n'ont pas abouti : elles ne consomment pas la comparaison gratuite (les plafonds par jour et par adresse restent). */
+function rkc_failed_add(string $id): void { file_put_contents(rkc_dir() . '/echecs.txt', $id . "\n", FILE_APPEND | LOCK_EX); }
+function rkc_failed_ids(): array { $f = rkc_dir() . '/echecs.txt'; return is_file($f) ? array_flip(file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES)) : []; }
 function rkc_limit_reason(string $email, string $ip): ?string {
     $now = time(); $iph = hash('sha256', $ip . '|rk'); $e = 0; $i = 0; $g = 0;
     foreach (rkc_log_rows() as $r) {
@@ -329,6 +332,7 @@ function rkc_run(string $id): array {
         $m['usage'] = $r['usage'];
     } else {
         $m['status'] = 'error'; $m['err'] = $r['err']; $m['detail'] = $r['detail'] ?? '';
+        rkc_failed_add($id);
     }
     $m['ended'] = time();
     rkc_save_meta($id, $m);

@@ -56,7 +56,7 @@ try {
         $token = bin2hex(random_bytes(12));
         rkc_save_meta($id, ['ed' => $ed, 'email' => $email, 'projet' => $projet, 'files' => $files, 'token' => $token,
                             'status' => 'queued', 'created' => time(), 'conseils' => $lettre]);
-        rkc_log_add($email, $ip, $ed, $n, $lettre);
+        rkc_log_add($email, $ip, $ed, $n, $lettre, $id);
         if ($pass) rkc_pass_use($pass['code']);
         if ($lettre === 'oui' && function_exists('rk_newsletter_add')) rk_newsletter_add($email, 'comparateur-' . $ed);
         rkc_json(['ok' => true, 'id' => $id, 't' => $token]);

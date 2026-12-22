@@ -78,6 +78,8 @@ function rkc_mail_pass(string $code, string $email, string $ed, int $until): voi
 /* L'adresse a-t-elle déjà utilisé sa comparaison gratuite ? */
 function rkc_email_used_free(string $email): bool {
     $lim = time() - RKC_FREE_DAYS * 86400;
-    foreach (rkc_log_rows() as $r) if ($r['email'] === $email && $r['t'] > $lim) return true;
+    $ko = rkc_failed_ids();
+    // Les lignes sans numéro d'analyse datent d'avant le 22.12.2026, quand aucune analyse n'aboutissait : elles ne comptent pas.
+    foreach (rkc_log_rows() as $r) if ($r['email'] === $email && $r['t'] > $lim && $r['id'] !== '' && !isset($ko[$r['id']])) return true;
     return false;
 }
