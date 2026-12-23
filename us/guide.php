@@ -83,14 +83,14 @@ if ($ed === 'us') {
     $body = "Hello,\n\nThanks for your interest. Here is your guide:\n$link\n\n"
           . "Set aside an evening, print the worksheets and follow the 8 steps.\n\n"
           . "Once you’ve signed, the Renovation Project Tracker keeps your budget, payments and change orders on track.\n"
-          . "Code GUIDE20 gives you 20% off: $kit\n\n"
+          . "Code GUIDE10 gives you 10% off: $kit\n\n"
           . "Good luck with your project,\nrenokito\n";
 } else {
     $subject = 'Votre guide gratuit « J’ai reçu 3 devis »';
     $body = "Bonjour,\n\nMerci pour votre intérêt. Voici votre guide :\n$link\n\n"
           . "Prévoyez une soirée, imprimez les tableaux et suivez les 8 étapes.\n\n"
           . "Une fois le devis signé, le kit de suivi de chantier tient votre budget, vos paiements et vos suppléments à jour.\n"
-          . "Le code GUIDE20 vous donne −20 % : $kit\n\n"
+          . "Le code GUIDE10 vous donne −10 % : $kit\n\n"
           . "Bon projet,\nrenokito\n";
 }
 if ($news) {
