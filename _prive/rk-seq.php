@@ -143,6 +143,9 @@ Comparez toujours hors TVA contre hors TVA. Le taux normal est de 8.1 %, mais un
 
 Si l'une de ces lignes est floue, posez la question par écrit avant de signer. Le modèle d'e-mail de l'étape 5 du guide est fait pour ça.
 
+Vous avez déjà vos devis sous la main ? Le comparateur fait ce premier tri pour vous. Déposez 2 à 3 devis, en PDF ou en photo : il les met sur la même grille, signale les oublis et les mots flous, et prépare les questions à poser à chaque entreprise. La première comparaison est gratuite, sans compte à créer, et vos devis sont supprimés après l'analyse :
+{$b}comparateur.html
+
 Pour aller plus loin :
 « Env. » sur un devis de travaux : ce que ça veut dire
 {$b}blog/env-devis-travaux.html
