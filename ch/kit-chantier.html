@@ -27,6 +27,15 @@
   .compare--etapes thead th{font-size:.9rem}
   .compare--etapes .btn{padding-inline:8px;font-size:.8rem;white-space:normal}
 }
+.kit-msg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,48px);align-items:start;margin-top:clamp(36px,6vw,64px)}
+.kit-msg h3{font-size:var(--step-2);margin-bottom:12px}
+.kit-msg ul{margin:14px 0 0;padding-left:1.1em}
+.kit-msg li{margin:6px 0}
+.kit-msg blockquote{margin:0;padding:22px 24px;background:#FFF9EC;color:#1F3B57;border:1px solid #E3DCCF;border-radius:10px}
+.kit-msg blockquote p{margin:0 0 12px}
+.kit-msg blockquote p:last-child{margin:0}
+.kit-msg blockquote ul{margin:0 0 12px}
+@media(max-width:760px){.kit-msg{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -102,6 +111,27 @@
   </tbody></table></div>
       <div class="xl-tabs" role="tablist" aria-label="Onglets du kit"><button role="tab" id="t-planning" aria-controls="p-planning" aria-selected="true" tabindex="0">Planning</button><button role="tab" id="t-paiements" aria-controls="p-paiements" aria-selected="false" tabindex="-1">Paiements</button><button role="tab" id="t-journal" aria-controls="p-journal" aria-selected="false" tabindex="-1">Journal</button><button role="tab" id="t-reserves" aria-controls="p-reserves" aria-selected="false" tabindex="-1">Réserves</button></div>
     </div>
+    <div class="kit-msg">
+      <div>
+        <h3>Nouveau&nbsp;: 11 messages prêts à copier</h3>
+        <p>Dans l’onglet Messages, vous choisissez la situation, vous copiez le texte dans votre e-mail et vous remplacez les mots entre crochets. Chaque message indique aussi quoi noter ensuite dans le kit.</p>
+        <ul>
+          <li>Confirmer les dates et demander l’attestation d’assurance</li>
+          <li>Demander, accepter ou refuser un supplément</li>
+          <li>Signaler un retard ou une facture à vérifier</li>
+          <li>Demander la preuve que les sous-traitants sont payés</li>
+          <li>Convoquer la réception, signaler un défaut, relancer</li>
+        </ul>
+      </div>
+      <blockquote>
+        <p><strong>Objet&nbsp;: Travaux [adresse]&nbsp;: prix du supplément [description]</strong></p>
+        <p>Bonjour [nom],</p>
+        <p>Vous m’avez parlé d’un travail en plus&nbsp;: [description].</p>
+        <p>Avant de décider, j’ai besoin d’une offre écrite avec&nbsp;:</p>
+        <ul><li>le détail du travail et les quantités</li><li>le prix, TVA comprise</li><li>la raison pour laquelle ce n’était pas dans le devis</li><li>l’effet sur la date de fin</li></ul>
+        <p>Merci de ne pas commencer ce travail avant mon accord écrit.</p>
+      </blockquote>
+    </div>
   </div>
 </section>
 <section class="section section--sheet" aria-labelledby="h-kcost">
@@ -142,7 +172,7 @@
       <tbody>
         <tr><td>Vous avez en main</td><td>Au moins 2 devis pour les mêmes travaux</td><td class="hl">Un devis signé</td></tr>
         <tr><td>Vous voulez savoir</td><td>Ce qui manque dans chaque devis, et quoi demander</td><td class="hl">Ce qui est fait, payé et encore dû</td></tr>
-        <tr><td>Vous obtenez</td><td>Un tableau poste par poste, les questions à envoyer et un PDF</td><td class="hl">Un fichier Excel&nbsp;: planning, budget, paiements, suppléments, carnet, réception</td></tr>
+        <tr><td>Vous obtenez</td><td>Un tableau poste par poste, les questions à envoyer et un PDF</td><td class="hl">Un fichier Excel&nbsp;: planning, budget, paiements, suppléments, carnet, réception et messages à copier</td></tr>
         <tr><td>Temps à prévoir</td><td>1 à 3&nbsp;minutes d’analyse</td><td class="hl">15&nbsp;minutes au départ, puis 5&nbsp;minutes par semaine</td></tr>
         <tr><td>Prix</td><td>1<sup>re</sup> comparaison gratuite (3&nbsp;devis au plus), puis pass projet à CHF&nbsp;14.– pour 3&nbsp;mois et 8&nbsp;devis</td><td class="hl">CHF&nbsp;44.–, une seule fois</td></tr>
         <tr><td></td><td><a class="btn btn-ink btn-sm" href="comparateur.html">Comparer mes devis</a></td><td class="hl"><button class="btn btn-mark btn-sm" type="button" data-buy="kit">Acheter le kit</button></td></tr>
@@ -167,7 +197,7 @@
   <div class="wrap final">
     <div class="reveal">
       <h2 id="h-kfinal">Gardez le contrôle de votre chantier</h2>
-      <ul class="outcomes on-band"><li><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Tableur Excel&nbsp;: version vierge et exemple rempli</span></li><li><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Tableau de bord, planning Gantt, budget et paiements</span></li><li><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Suppléments, carnet de chantier et réception</span></li><li><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Guide d’utilisation PDF pas à pas</span></li><li><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Téléchargement immédiat, mises à jour gratuites à vie</span></li></ul>
+      <ul class="outcomes on-band"><li><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Tableur Excel&nbsp;: version vierge et exemple rempli</span></li><li><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Tableau de bord, planning Gantt, budget et paiements</span></li><li><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Suppléments, carnet de chantier, réception et 11 messages à copier</span></li><li><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Guide d’utilisation PDF pas à pas</span></li><li><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Téléchargement immédiat, mises à jour gratuites à vie</span></li></ul>
     </div>
     <div class="final-box reveal" data-delay="1">
       <div class="cover cover--img " aria-hidden="true"><img src="../assets/covers/kit-ch-420.webp" srcset="../assets/covers/kit-ch-420.webp 420w, ../assets/covers/kit-ch-840.webp 840w" sizes="(max-width: 640px) 70vw, 320px" width="420" height="594" alt="" decoding="async"></div>
