@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400" fill="none" stroke="#AEBBD3" stroke-width="1.5">
+<!-- Plan de salle de bains : murs, fenêtre, porte, baignoire, douche, meuble vasque, WC, cotes -->
+<g opacity=".62">
+<path d="M60 50H200V64H74V336H360V350H60ZM320 50H500V350H440V336H486V64H320Z" fill="#AEBBD3" fill-opacity=".3" stroke-width="2"/>
+<path d="M200 50H320M200 57H320M200 64H320"/>
+<path d="M360 336V256M360 256A80 80 0 0 1 440 336"/>
+<rect x="74" y="64" width="78" height="180"/><rect x="83" y="74" width="60" height="160" rx="24"/><circle cx="113" cy="94" r="4"/>
+<path d="M376 64V174H486M376 64L486 174M486 64L376 174"/><circle cx="431" cy="119" r="6" fill="#16233F"/>
+<rect x="180" y="286" width="140" height="50"/><rect x="194" y="294" width="48" height="32" rx="12"/><rect x="258" y="294" width="48" height="32" rx="12"/><path d="M218 336v-14M282 336v-14"/>
+<rect x="74" y="276" width="18" height="44" rx="3"/><path d="M92 280h16a18 18 0 0 1 0 36H92z"/>
+<path d="M466 196h20v44h-20z"/><path d="M470 196v44M475 196v44M480 196v44" stroke-width="1"/>
+</g>
+<g opacity=".28" stroke-width="1"><path d="M152 104H376M152 144H376M152 184H376M152 224H376M172 64V244M212 64V244M252 64V244M292 64V244M332 64V244M372 64V244"/></g>
+<g opacity=".5" stroke-width="1"><path d="M74 20H486M74 12V40M486 12V40M68 26L80 14M480 26L492 14M200 14V34M320 14V34M194 26L206 14M314 26L326 14M28 64V336M20 64H48M20 336H48M22 70L34 58M22 342L34 330"/></g>
+<path d="M170 182C160 138 208 92 272 92C340 92 372 126 366 166C360 210 312 232 254 230C200 228 166 206 172 168C174 156 180 146 188 138" stroke="#E8611A" stroke-width="3.5" stroke-linecap="round"/>
+</svg>
