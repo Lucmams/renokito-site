@@ -7,3 +7,4 @@ Ce dépôt est **le site en ligne**. Chaque push sur `main` est publié automati
 - **Secrets et données hors du dépôt** : `~/renokito/config.php` (clés) et `~/renokito/data/` (inscriptions, comparaisons) sur le serveur. Ne jamais les copier ici.
 - Les devis envoyés par les visiteurs sont supprimés après analyse : ne jamais les conserver.
 - Règles et objectifs du projet : `projets/Renokito.md` dans le dépôt Lucmams/agenda-claude.
+- `app/` : suivi de chantier en ligne (bêta). `modele.js` = données et calculs, `excel.js` = import et export du kit, `exemple.js` = chantier d'exemple, `app.js` = affichage. Tout reste dans le navigateur (IndexedDB) : aucun envoi au serveur. Après une modification, augmenter `?v=` dans `app/index.html`. Le comparateur transmet le devis choisi par `localStorage` (`rk-devis-choisi`). Cahier des charges : `projets/Renokito-logiciel.md` dans agenda-claude.

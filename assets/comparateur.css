@@ -54,6 +54,7 @@
 .cp-card dd{margin:0}
 .cp-card .cheap{justify-self:start;font-size:.72rem;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--mark-soft);color:var(--mark)}
 .cp-card .read-moyenne,.cp-card .read-difficile{color:var(--mark);font-weight:700}
+.cp-suivre{margin-top:14px;white-space:normal}
 .cp-sec h2{font-size:var(--step-2);margin:0 0 6px}
 .cp-sec>p{color:var(--ink-soft);margin:0 0 16px}
 .cp-table{width:100%;border-collapse:collapse;min-width:620px;font-size:.92rem;background:var(--sheet)}
@@ -102,7 +103,7 @@
 .cp-pass.is-on{background:var(--ok-soft);border-color:var(--ok)}
 @media (max-width:860px){.cp-grid{grid-template-columns:1fr}.cp-form{padding:20px}}
 @media print{
-  .site-header,.site-footer,.page-hero,#cp-start,#cp-wait,.cp-actions,.cp-next,.cookie-note,.drawer,.scrim{display:none!important}
+  .site-header,.site-footer,.page-hero,#cp-start,#cp-wait,.cp-actions,.cp-suivre,.cp-next,.cookie-note,.drawer,.scrim{display:none!important}
   body{background:#fff}
   .cp-result{padding:0!important}
   .cp-q details>*{display:block}

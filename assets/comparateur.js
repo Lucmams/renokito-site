@@ -161,7 +161,7 @@
         '<span class="ttc">' + (x.total_ttc != null ? money(x.total_ttc) + ' TTC' : 'TTC non indiqué') + (x.tva_pct != null ? ' · TVA ' + String(x.tva_pct).replace('.', ',') + ' %' : '') + '</span>' +
         '<dl>' + row('Acompte', x.acompte) + row('Délai', x.delai) + row('Validité', x.validite) + row('Garantie', x.garantie) + row('Norme', x.norme) +
         '<dt>Lecture</dt><dd class="read-' + esc(x.lecture) + '">' + ({ bonne: 'bonne', moyenne: 'moyenne, à vérifier', difficile: 'difficile, à vérifier' }[x.lecture] || '–') + '</dd>' +
-        '<dt>Alertes</dt><dd>' + na + '</dd></dl></div>';
+        '<dt>Alertes</dt><dd>' + na + '</dd></dl><button class="btn btn-line btn-sm cp-suivre" type="button" data-suivre="' + esc(x.ref) + '">Suivre mon chantier avec ce devis</button></div>';
     }).join('') + '</div>';
 
     h += '<div class="cp-sec"><h2>Poste par poste</h2><p>Montants hors taxes, tels qu’ils figurent sur les devis. Une case orange signale un poste absent ou non compris&nbsp;: le prix affiché n’est pas comparable tant qu’il manque.</p>' +
@@ -198,18 +198,35 @@
       h += '<div class="cp-sec"><h2>À vérifier sur les devis</h2><p>Ce que l’analyse n’a pas pu lire avec certitude.</p><ul class="cp-check">' +
         d.a_verifier.map(function (a) { return '<li><span><strong>' + esc(name[a.ref] || a.ref) + '</strong> : ' + esc(a.detail) + '</span></li>'; }).join('') + '</ul></div>';
     }
-    h += '<div class="cp-next"><h2 style="margin:0">Et après la signature&nbsp;?</h2><p>Suivez les paiements, le planning et les défauts de votre chantier avec le kit de suivi. Le suivi en ligne, rempli automatiquement à partir de ces devis, arrive bientôt.</p>' +
-      '<div class="row"><a class="btn btn-mark" href="kit-chantier.html">Voir le kit de suivi de chantier</a><a class="btn btn-line" href="guide-3-devis.html#gratuit">Recevoir le guide gratuit</a></div></div>';
+    h += '<div class="cp-next"><h2 style="margin:0">Et après la signature&nbsp;?</h2><p>Suivez le budget, les factures, le planning et les défauts depuis votre téléphone. Choisissez le devis que vous signez : ses postes remplissent votre budget. C’est gratuit pendant la bêta, sans compte.</p>' +
+      '<div class="row">' + dv.map(function (x) { return '<button class="btn btn-mark" type="button" data-suivre="' + esc(x.ref) + '">Suivre avec ' + esc(x.entreprise || x.ref) + '</button>'; }).join('') + '<a class="btn btn-line" href="kit-chantier.html">Voir le kit Excel</a><a class="btn btn-line" href="guide-3-devis.html#gratuit">Recevoir le guide gratuit</a></div></div>';
     h += '<p class="cp-disclaimer">Cette comparaison est une aide à la lecture, faite par une intelligence artificielle à partir des fichiers envoyés (' + esc((d._fichiers || []).join(', ')) + '). Elle peut contenir des erreurs de lecture et ne remplace pas un conseil professionnel. Vérifiez les montants et les points signalés directement sur les devis avant de signer.</p>';
     h += '</div>';
     out.innerHTML = h;
+    RES = d;
     window.scrollTo({ top: out.offsetTop - 20, behavior: 'smooth' });
+  }
+  /* Le devis choisi passe à l'application de suivi par le navigateur (localStorage) : rien n'est envoyé. */
+  var RES = null;
+  function suivre(ref) {
+    var x = ((RES || {}).devis || []).filter(function (y) { return y.ref === ref; })[0]; if (!x) return;
+    var ht = +x.total_ht, ttc = +x.total_ttc, tva = +x.tva_pct;
+    var f = ht > 0 && ttc > 0 ? ttc / ht : (tva > 0 ? 1 + tva / 100 : 1);
+    var NOTE = { absent: 'Absent du devis : à prévoir ou à demander.', exclu: 'Non compris dans le devis : à prévoir.', flou: 'Flou dans le devis : prix à faire préciser.', inclus_ailleurs: 'Compris dans une autre ligne du devis.' };
+    var j = { pays: document.documentElement.lang === 'fr-FR' ? 'fr' : 'ch', titre: (RES.projet || {}).titre || '', entreprise: x.entreprise || x.ref, facteur: f, total: ttc > 0 ? ttc : (ht > 0 ? ht * f : null),
+      postes: (RES.postes || []).map(function (p) {
+        var v = (p.valeurs || []).filter(function (y) { return y.ref === ref; })[0] || { statut: 'absent' }, pris = v.statut !== 'absent' && v.statut !== 'exclu' && typeof v.montant === 'number';
+        return { nom: p.poste, montant: pris ? v.montant : null, note: NOTE[v.statut] || '' };
+      }) };
+    try { localStorage.setItem('rk-devis-choisi', JSON.stringify(j)); } catch (e) {}
+    location.href = '../app/';
   }
   function row(k, v) { return v ? '<dt>' + k + '</dt><dd>' + esc(v) + '</dd>' : ''; }
 
   out.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    if (b.hasAttribute('data-print')) { window.print(); }
+    if (b.dataset.suivre) { suivre(b.dataset.suivre); }
+    else if (b.hasAttribute('data-print')) { window.print(); }
     else if (b.hasAttribute('data-link')) { copy(location.href, b); }
     else if (b.dataset.copyMail != null) { copy($('#cp-mail-' + b.dataset.copyMail).textContent, b); }
   });

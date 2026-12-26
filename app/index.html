@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Suivi de chantier en ligne, gratuit et sans compte | renokito</title>
+<meta name="description" content="Suivez vos travaux depuis votre téléphone : budget, factures, suppléments, planning, carnet avec photos et réception. Gratuit pendant la bêta, sans compte.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='-12%20-12%20218%20218'%3E%3Crect%20x='-12'%20y='-12'%20width='218'%20height='218'%20rx='28'%20fill='%231B304A'/%3E%3Crect%20x='9'%20y='9'%20width='176'%20height='176'%20fill='none'%20stroke='%23F4EFE6'%20stroke-width='18'/%3E%3Cpath%20d='M45%20156V55h28v25C78%2072%2090%2058%2099%2055h29v29H96C84%2085%2075%2095%2073%20107v49z'%20fill='%23F4EFE6'/%3E%3Crect%20x='77'%20y='123'%20width='33'%20height='33'%20fill='%23E8743B'/%3E%3C/svg%3E">
+<link rel="preload" href="../assets/fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css?v=cffdbfea">
+<link rel="stylesheet" href="app.css?v=1">
+<link rel="canonical" href="https://renokito.com/app/">
+<meta property="og:title" content="Suivi de chantier en ligne, gratuit et sans compte | renokito">
+<meta property="og:description" content="Budget, factures, suppléments, planning, carnet avec photos et réception, depuis votre téléphone.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://renokito.com/assets/covers/pack-ch.png">
+</head>
+<body class="app">
+<header class="site-header">
+  <div class="wrap">
+    <a class="logo" href="/" aria-label="renokito, accueil du site"><svg width="30" height="30" viewBox="0 0 194 194" aria-hidden="true"><rect class="lg-fr" x="9" y="9" width="176" height="176" fill="none" stroke-width="18"/><path class="lg-r" d="M45 156V55h28v25C78 72 90 58 99 55h29v29H96C84 85 75 95 73 107v49z"/><rect class="lg-dot" x="77" y="123" width="33" height="33"/></svg><span class="lt">renokito</span></a>
+    <strong id="titre-chantier"></strong><span class="beta">bêta</span>
+  </div>
+</header>
+<nav id="nav" aria-label="Pages du chantier" hidden></nav>
+<main id="contenu">
+  <div id="vue" hidden></div>
+  <div id="accueil">
+    <section class="band ac-h"><div class="wrap">
+      <h1>Votre chantier, à jour dans votre poche</h1>
+      <p class="lede">Ce que vous avez signé, ce que vous avez payé, ce qui est en retard. Notez-le ici au fil des travaux, depuis le téléphone ou l’ordinateur.</p>
+      <div class="cta-row"><button type="button" class="btn btn-mark" data-act="nouveau">Commencer mon chantier</button><button type="button" class="btn btn-line" data-act="exemple">Voir un exemple rempli</button></div>
+      <p class="ac-n">Gratuit pendant la bêta, sans compte. Vos données restent dans votre navigateur.</p>
+    </div></section>
+    <section class="section" id="reprendre" hidden><div class="wrap"><h2>Reprendre un chantier</h2><div></div></div></section>
+    <section class="section"><div class="wrap ac-g">
+      <div><h2>Ce que vous pouvez suivre</h2>
+        <dl class="ac-l">
+          <div><dt>Budget</dt><dd>Le prévu, le signé et le payé, lot par lot, avec la réserve qui reste.</dd></div>
+          <div><dt>Paiements</dt><dd>Chaque facture et sa date limite. Celles en retard remontent en tête.</dd></div>
+          <div><dt>Suppléments</dt><dd>Le prix, la raison et votre accord écrit, avant que le travail commence.</dd></div>
+          <div><dt>Planning</dt><dd>Les étapes sur une frise, avec ce qui a glissé.</dd></div>
+          <div><dt>Carnet</dt><dd>Une note par visite, avec les photos prises sur place.</dd></div>
+          <div><dt>Réception</dt><dd>26 points à contrôler, pièce par pièce, et la date limite pour signaler un défaut.</dd></div>
+        </dl></div>
+      <div class="ac-c">
+        <div class="aside-card"><h3>Vous avez déjà le kit Excel ?</h3><p>Importez votre fichier (Suisse ou France) : vos lots, factures et dates sont repris. Vous pouvez ressortir un fichier Excel à tout moment.</p><button type="button" class="btn btn-line btn-sm" data-act="importer">Importer un fichier</button><small>Kit Excel (.xlsx) ou sauvegarde renokito (.json)</small></div>
+        <div class="aside-card"><h3>Pas encore signé ?</h3><p>Commencez par comparer vos devis. Celui que vous choisissez peut ensuite remplir votre budget ici.</p><a class="link" href="../ch/comparateur.html">Comparer mes devis (Suisse)</a></div>
+        <div class="aside-card"><h3>Où sont mes données ?</h3><p>Sur votre appareil, et nulle part ailleurs. Nous ne les voyons pas et nous ne pouvons pas les retrouver pour vous : pensez à enregistrer une sauvegarde de temps en temps.</p></div>
+      </div>
+    </div></section>
+    <noscript><p class="wrap">Cette application a besoin de JavaScript pour fonctionner.</p></noscript>
+  </div>
+</main>
+<footer class="app-pied"><div class="wrap"><a href="../ch/kit-chantier.html">Kit Excel</a><a href="../ch/confidentialite.html">Confidentialité</a><a href="../ch/mentions-legales.html">Mentions légales</a><a href="../ch/contact.html">Un problème, une idée ? Écrivez-nous</a></div></footer>
+<input type="file" id="fichier" accept=".xlsx,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<div id="avis" role="status" aria-live="polite" hidden></div>
+<div id="papier" aria-hidden="true"></div>
+<script src="modele.js?v=1"></script>
+<script src="excel.js?v=1"></script>
+<script src="exemple.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
