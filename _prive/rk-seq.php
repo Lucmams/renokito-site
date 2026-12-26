@@ -118,7 +118,7 @@ Le kit de suivi de chantier fait ce travail pour vous. C'est un fichier Excel pr
 
 Il s'ouvre aussi dans Numbers et Google Sheets, et il suffit de 5 minutes par semaine.
 
-Le kit coûte 44 €. Avec le code GUIDE20, il vous revient à 35,20 € :
+Le kit coûte 44 €. Avec le code GUIDE10, il vous revient à 39,60 € :
 {$b}kit-chantier.html
 
 Rien ne vous oblige à l'acheter. Le guide reste à vous, et nous continuerons à vous envoyer, au plus une fois par mois, un conseil travaux.
@@ -193,7 +193,7 @@ Le kit de suivi de chantier fait ce travail pour vous. C'est un fichier Excel pr
 
 Il s'ouvre aussi dans Numbers et Google Sheets, et il suffit de 5 minutes par semaine.
 
-Le kit coûte CHF 44. Avec le code GUIDE20, il vous revient à CHF 35.20 :
+Le kit coûte CHF 44. Avec le code GUIDE10, il vous revient à CHF 39.60 :
 {$b}kit-chantier.html
 
 Rien ne vous oblige à l'acheter. Le guide reste à vous, et nous continuerons à vous envoyer, au plus une fois par mois, un conseil travaux.
@@ -265,7 +265,7 @@ The Renovation Project Tracker does that for you. It's a ready-to-fill Excel wor
 
 It also opens in Numbers and Google Sheets, and it takes about 5 minutes a week.
 
-The tracker is \$49. With code GUIDE20 it comes to \$39.20:
+The tracker is \$49. With code GUIDE10 it comes to \$44.10:
 {$b}renovation-tracker.html
 
 There's no obligation to buy it. The guide is yours to keep, and we'll keep sending you a renovation tip, at most once a month.
