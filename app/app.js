@@ -24,7 +24,7 @@
   var IC = {
     resume: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', budget: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', paiements: '<path d="M3 6h18v12H3zM3 10h18M7 15h4"/>',
     supplements: '<path d="M12 5v14M5 12h14"/>', planning: '<path d="M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 13h5M11 16h5"/>', carnet: '<path d="M6 3h13v18H6zM6 3v18M10 8h5M10 12h5M3 7h3M3 12h3M3 17h3"/>',
-    reception: '<path d="M4 6l2 2 3-3M4 13l2 2 3-3M4 20l2 2 3-3M13 7h8M13 14h8M13 20h8"/>', projet: '<path d="M4 21V8l8-5 8 5v13zM9 21v-6h6v6"/>', plus: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'
+    messages: '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>', reception: '<path d="M4 6l2 2 3-3M4 13l2 2 3-3M4 20l2 2 3-3M13 7h8M13 14h8M13 20h8"/>', projet: '<path d="M4 21V8l8-5 8 5v13zM9 21v-6h6v6"/>', plus: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'
   };
   function ico(n) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>'; }
 
@@ -196,7 +196,7 @@
   }
 
   /* ---------- Pages ---------- */
-  var PAGES = [['resume', 'Résumé'], ['budget', 'Budget'], ['paiements', 'Paiements'], ['supplements', 'Suppléments'], ['planning', 'Planning'], ['carnet', 'Carnet'], ['reception', 'Réception'], ['projet', 'Projet']];
+  var PAGES = [['resume', 'Résumé'], ['budget', 'Budget'], ['paiements', 'Paiements'], ['supplements', 'Suppléments'], ['planning', 'Planning'], ['carnet', 'Carnet'], ['reception', 'Réception'], ['messages', 'Messages'], ['projet', 'Projet']];
   var BAS = ['resume', 'budget', 'planning', 'carnet'];
   function tete(t, sous, m, txt) { return '<div class="tp"><div><h1>' + t + '</h1>' + (sous ? '<p>' + sous + '</p>' : '') + '</div>' + (m ? '<button type="button" class="btn btn-mark btn-sm" data-ajoute="' + m + '">' + txt + '</button>' : '') + '</div>'; }
   function vide(t) { return '<p class="vide">' + t + '</p>'; }
@@ -303,6 +303,11 @@
         }).join('') + '</ul></section>';
       }).join('') + '<p class="aide">' + (c.pays === 'fr' ? 'Le jour de la réception, notez chaque défaut comme réserve dans le procès-verbal.' : 'Signalez chaque défaut par écrit, avec une photo, avant la date limite.') + '</p>';
     },
+    messages: function () {
+      return tete('Messages', 'Onze messages pour écrire aux entreprises. Ce que vous avez noté dans le chantier est déjà rempli, il reste à compléter les [crochets].') + '<ul class="liste">' + window.RKMSG[c.pays].map(function (m, i) {
+        return '<li><button type="button" class="lg" data-msg="' + i + '"><span class="g"><b>' + esc(m.quand) + '</b><small>' + esc(m.objet) + '</small></span></button></li>';
+      }).join('') + '</ul><p class="aide">Rien n’est envoyé d’ici : vous copiez le texte ou vous l’ouvrez dans votre messagerie, et vous l’envoyez vous-même.</p>';
+    },
     projet: function () {
       function l(x, v) { return '<div><dt>' + x + '</dt><dd>' + v + '</dd></div>'; }
       return tete('Projet') + '<section class="bloc"><dl class="syn">' + l('Nom', esc(c.nom || '–')) + l('Adresse', esc(c.adresse || '–')) + l('Maître de l’ouvrage', esc(c.mo || '–')) + l('Dates prévues', c.debut || c.fin ? jma(c.debut) + ' au ' + jma(c.fin) : '–') + l('Budget disponible', sou(c.budget)) + l('Réserve pour imprévus', pc(c.reserve)) + l(esc(P().delaiNom), c.delai) + l(esc(P().reception), jma(c.reception)) + '</dl><p class="bts"><button type="button" class="btn btn-line btn-sm" data-act="reglages">Modifier</button></p></section>' +
@@ -336,6 +341,64 @@
     });
   }
   function listeAccueil() { if (!base) return; tous().then(function (l) { $('#reprendre').hidden = !l.length; }); listeChantiers($('#reprendre div')); }
+
+  /* ---------- Messages ---------- */
+  function choixMessage(source) {
+    var t = M.auj();
+    if (source === 'tache') return { nom: 'Quelle tâche ?', l: c.taches.filter(function (x) { return x.statut !== 'Terminé'; }), titre: function (x) { return x.nom + (x.fin && x.fin < t ? ' (en retard)' : ''); } };
+    if (source === 'supplement') return { nom: 'Quel supplément ?', l: c.supplements, titre: function (x) { return x.desc; } };
+    if (source === 'facture') return { nom: 'Quelle facture ?', l: c.paiements, titre: function (x) { return (x.desc || x.type || 'Facture') + (x.montant == null ? '' : ', ' + sou(x.montant)); } };
+    if (source === 'defaut') return { nom: 'Quel défaut ?', l: c.controles.filter(function (x) { return (x.etat === 'Défaut' || x.etat === 'À revoir') && !x.corrige; }), titre: function (x) { return (x.piece ? x.piece + ', ' : '') + x.element; } };
+    return null;
+  }
+  function remplit(m, e, x) {
+    var val = { adresse: c.adresse, 'Votre nom': c.mo, nom: e && (e.contact || e.nom) }, n = 0, montant = null;
+    if (m.source === 'tache' && x) val['tâche'] = x.nom;
+    if (m.source === 'supplement' && x) { val.description = x.desc; montant = x.montant; }
+    if (m.source === 'facture' && x) { val['numéro'] = x.num; montant = x.montant; }
+    if (m.source === 'defaut' && x) { val['pièce, élément'] = (x.piece ? x.piece + ', ' : '') + x.element; val['description précise'] = val.description = x.defaut; }
+    if (!m.source && e) montant = c.lots.reduce(function (s, l) { return s + (l.ent === e.id ? l.signe || 0 : 0); }, 0) || null;
+    if (montant != null) val.montant = sou(montant, true);
+    function mets(s) {
+      return s.replace(/\[([^\]]+)\]/g, function (tout, k) {
+        if (k === 'date') { var q = m.dates[n++], d = q === 'reception' ? c.reception : q && x && x[q]; return d ? jma(d) : tout; }
+        return val[k] || tout;
+      });
+    }
+    var objet = mets(m.objet), texte = mets(m.texte);
+    if (m.source === 'reserves' && e) {
+      var res = c.controles.filter(function (y) { return y.ent === e.id && y.etat && y.etat !== 'OK' && !y.corrige; });
+      if (res.length) texte = texte.replace('- [réserve 1]\n- [réserve 2]', function () { return res.map(function (y) { return '- ' + (y.piece ? y.piece + ', ' : '') + y.element + (y.defaut ? ' : ' + y.defaut : ''); }).join('\n'); });
+    }
+    return { objet: objet, texte: texte };
+  }
+  function message(i) {
+    var m = window.RKMSG[c.pays][i], ch = choixMessage(m.source);
+    function options(l, titre) { return '<option value="">–</option>' + l.map(function (x) { return '<option value="' + x.id + '">' + esc(titre(x)) + '</option>'; }).join(''); }
+    function champ(k, nom, html) { return '<div class="field"><label for="f-' + k + '">' + nom + '</label>' + html + '</div>'; }
+    var corps = (c.entreprises.length ? champ('m-ent', 'À quelle entreprise ?', '<select id="f-m-ent">' + options(c.entreprises, function (x) { return x.nom; }) + '</select>') : '') +
+      (ch && ch.l.length ? champ('m-x', ch.nom, '<select id="f-m-x">' + options(ch.l, ch.titre) + '</select>') : '') +
+      champ('m-objet', 'Objet', '<input type="text" id="f-m-objet">') + champ('m-texte', 'Message (vous pouvez le modifier)', '<textarea id="f-m-texte" rows="12"></textarea>') +
+      '<p class="aide">Ensuite : ' + esc(m.suite) + '</p>';
+    var form = boite(m.quand, corps, '<button type="button" class="btn btn-line btn-sm" data-mail>Ouvrir dans ma messagerie</button><button type="button" class="btn btn-mark btn-sm" data-copier>Copier le message</button>');
+    var se = $('#f-m-ent', form), sx = $('#f-m-x', form), objet = $('#f-m-objet', form), texte = $('#f-m-texte', form);
+    function choisi() { return se && se.value ? M.trouve(c, 'entreprises', se.value) : null; }
+    function ecrit() { var r = remplit(m, choisi(), sx && ch.l.filter(function (x) { return x.id === sx.value; })[0]); objet.value = r.objet; texte.value = r.texte; }
+    ecrit();
+    if (se) se.addEventListener('change', ecrit);
+    if (sx) sx.addEventListener('change', function () { var x = ch.l.filter(function (y) { return y.id === sx.value; })[0]; if (se && x && x.ent) se.value = x.ent; ecrit(); });
+    form.addEventListener('submit', function (e) { e.preventDefault(); });
+    $('[data-copier]', form).addEventListener('click', function () {
+      var b = this;
+      function fait() { b.textContent = 'Copié'; setTimeout(function () { b.textContent = 'Copier le message'; }, 2500); }
+      function aLaMain() { texte.focus(); texte.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} if (ok) fait(); else b.textContent = 'Texte sélectionné, copiez-le'; }
+      if (navigator.clipboard) navigator.clipboard.writeText(texte.value).then(fait, aLaMain); else aLaMain();
+    });
+    $('[data-mail]', form).addEventListener('click', function () {
+      var e = choisi();
+      location.href = 'mailto:' + encodeURIComponent((e && e.email) || '').replace(/%40/g, '@') + '?subject=' + encodeURIComponent(objet.value) + '&body=' + encodeURIComponent(texte.value.replace(/\n/g, '\r\n'));
+    });
+  }
 
   /* ---------- Actions ---------- */
   function reglages(o) {
@@ -428,6 +491,7 @@
     var b = e.target.closest('button,a[data-act]'); if (!b) return;
     var d = b.dataset, x;
     if (d.va) va(d.va);
+    else if (d.msg) message(+d.msg);
     else if (d.act) { e.preventDefault(); if (!base) return panne(); ACT[d.act](); }
     else if (d.ajoute) edite(d.ajoute, null, { date: M.auj(), statut: { supplements: 'En attente', taches: 'À venir' }[d.ajoute] || '', type: '', ent: '', avance: 0 });
     else if (d.edite) { x = d.edite.split(':'); edite(x[0], x[1]); }
