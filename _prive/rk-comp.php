@@ -97,8 +97,54 @@ function rkc_sniff(string $path): ?string {
     if (strncmp($h, "\xFF\xD8\xFF", 3) === 0) return 'image/jpeg';
     if (strncmp($h, "\x89PNG", 4) === 0) return 'image/png';
     if (substr($h, 0, 4) === 'RIFF' && substr($h, 8, 4) === 'WEBP') return 'image/webp';
+    if (strncmp($h, "PK\x03\x04", 4) === 0) return 'application/zip';            // peut-être un document Word (.docx) : vérifié ensuite
+    if (strncmp($h, "\xD0\xCF\x11\xE0", 4) === 0) return 'application/msword';   // ancien format .doc : non lu
     if (substr($h, 4, 4) === 'ftyp' && preg_match('/heic|heix|mif1|hevc/', substr($h, 8, 8))) return 'image/heic';
     return null;
+}
+/* Texte d'un devis Word (.docx), tableaux compris : une ligne de tableau devient « a | b | c ». null si ce n'est pas un .docx. */
+function rkc_docx_text(string $path): ?string {
+    if (!class_exists('ZipArchive')) return null;
+    $z = new ZipArchive();
+    if ($z->open($path) !== true) return null;
+    $parts = [];
+    for ($i = 0; $i < min($z->numFiles, 2000); $i++) {
+        $s = $z->statIndex($i); $n = (string)($s['name'] ?? '');
+        if (preg_match('#^word/(header|footer|document)\d*\.xml$#', $n, $k)) {
+            if ($s['size'] > 10 * 1024 * 1024) { $z->close(); return null; }
+            $parts[['header' => 0, 'document' => 1, 'footer' => 2][$k[1]] . $n] = (string)$z->getFromIndex($i);
+        }
+    }
+    $z->close();
+    if (!isset($parts['1word/document.xml'])) return null;
+    ksort($parts);
+    $out = [];
+    foreach ($parts as $xml) {
+        $d = new DOMDocument();
+        if (!@$d->loadXML($xml, LIBXML_NONET | LIBXML_COMPACT)) return null;
+        $t = trim(rkc_docx_node($d->documentElement));
+        if ($t !== '' && !in_array($t, $out, true)) $out[] = $t;   // un même en-tête est souvent répété
+    }
+    $t = preg_replace(["/[ \t]+/u", "/ ?\n ?/u", "/\n{3,}/u"], [' ', "\n", "\n\n"], implode("\n\n", $out));
+    return mb_substr(trim((string)$t), 0, 120000);
+}
+function rkc_docx_node(DOMNode $n): string {
+    $r = '';
+    foreach ($n->childNodes as $c) {
+        switch ($c->localName) {
+            case 't': $r .= $c->textContent; break;
+            case 'tab': $r .= $c->parentNode->localName === 'r' ? "\t" : ''; break;
+            case 'br': case 'cr': $r .= "\n"; break;
+            case 'p': $r .= rkc_docx_node($c) . "\n"; break;
+            case 'tr':
+                $cells = [];
+                foreach ($c->childNodes as $tc) if ($tc->localName === 'tc') $cells[] = trim((string)preg_replace('/\s*\n\s*/u', ' / ', trim(rkc_docx_node($tc))));
+                $r .= implode(' | ', $cells) . "\n"; break;
+            case 'Fallback': break;   // copie d'une zone de texte déjà lue
+            default: if ($c->hasChildNodes()) $r .= rkc_docx_node($c);
+        }
+    }
+    return $r;
 }
 /* Réduit une photo (max RKC_IMG_MAX_SIDE px) et la redresse selon l'EXIF ; renvoie [chemin, type]. */
 function rkc_shrink_image(string $path, string $type): array {
@@ -144,7 +190,7 @@ function rkc_system_prompt(string $ed): string {
 Tu aides un particulier qui fait des travaux chez lui ({$c['pays']}) à comparer les devis qu'il a reçus pour un même projet. Tu raisonnes comme un architecte expérimenté qui relit des devis pour un ami : précis, concret, neutre.
 
 Ta tâche :
-1. Lire chaque devis en entier, ligne par ligne : désignation, quantité, unité, prix unitaire, total, TVA, conditions (acompte, délai, validité, garanties, norme, exclusions). Les devis peuvent être des PDF ou des photos de travers : lis avec soin.
+1. Lire chaque devis en entier, ligne par ligne : désignation, quantité, unité, prix unitaire, total, TVA, conditions (acompte, délai, validité, garanties, norme, exclusions). Les devis peuvent être des PDF, des photos de travers ou le texte d'un document Word (cellules d'un tableau séparées par « | ») : lis avec soin.
 2. Construire une grille commune de postes (par exemple « Démolition et évacuation », « Sanitaire : alimentations et écoulements », « Appareils sanitaires (fourniture) », « Carrelage murs », « Électricité », « Peinture », « Nettoyage »…) et ranger chaque ligne de chaque devis dans le bon poste, pour que les devis soient comparables poste par poste. Entre 6 et 15 postes. Un même poste doit avoir le même sens pour tous les devis.
 3. Pour chaque devis et chaque poste, donner le montant HT lu (ou la somme des lignes concernées) et un statut :
    - "inclus" : le poste est chiffré dans ce devis ;
@@ -228,8 +274,13 @@ function rkc_call_api(array $meta, string $dir): array {
     if ($key === '') return ['ok' => false, 'err' => 'nokey'];
     $content = [];
     foreach ($meta['files'] as $i => $f) {
-        $data = base64_encode((string)file_get_contents($dir . '/' . $f['stored']));
+        $raw = (string)file_get_contents($dir . '/' . $f['stored']);
         $content[] = ['type' => 'text', 'text' => 'Fichier ' . ($i + 1) . ' (D' . ($i + 1) . ') : ' . $f['name']];
+        if ($f['type'] === 'text/plain') {
+            $content[] = ['type' => 'document', 'source' => ['type' => 'text', 'media_type' => 'text/plain', 'data' => $raw]];
+            continue;
+        }
+        $data = base64_encode($raw);
         if ($f['type'] === 'application/pdf')
             $content[] = ['type' => 'document', 'source' => ['type' => 'base64', 'media_type' => 'application/pdf', 'data' => $data]];
         else

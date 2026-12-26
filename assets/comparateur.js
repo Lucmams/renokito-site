@@ -16,7 +16,9 @@
     passinvalide: 'Ce pass a expiré ou a atteint sa limite d’analyses.',
     session: 'Le paiement n’a pas pu être vérifié. Écrivez-nous à contact@renokito.com avec votre reçu.',
     taille: 'Un fichier est trop lourd (15 Mo au plus par fichier, 30 Mo en tout).',
-    type: 'Un fichier n’est ni un PDF ni une image (JPG, PNG).',
+    type: 'Un fichier n’est ni un PDF, ni une image (JPG, PNG), ni un document Word (.docx).',
+    doc: 'L’ancien format Word (.doc) ne passe pas : enregistrez le devis en .docx ou en PDF.',
+    wordvide: 'Un document Word ne contient presque pas de texte (le devis y est peut-être collé en image). Exportez-le en PDF.',
     heic: 'Les photos HEIC de l’iPhone ne passent pas : exportez-les en JPG, ou faites une capture d’écran.',
     limite: 'Vous avez atteint le nombre d’analyses gratuites pour le moment. Écrivez-nous à contact@renokito.com si vous avez besoin d’une autre comparaison.',
     nokey: 'Le comparateur ouvre très bientôt. Revenez dans quelques jours, ou écrivez-nous à contact@renokito.com.',
@@ -47,7 +49,8 @@
     Array.prototype.forEach.call(fl, function (f) {
       if (files.length >= MAX) { setErr('files', ERR.trop); return; }
       if (/\.(heic|heif)$/i.test(f.name) || /heic|heif/i.test(f.type)) { setErr('files', ERR.heic); return; }
-      if (!/pdf|jpe?g|png|webp/i.test(f.type + f.name)) { setErr('files', ERR.type); return; }
+      if (/\.doc$/i.test(f.name)) { setErr('files', ERR.doc); return; }
+      if (!/pdf|jpe?g|png|webp|\.docx$|wordprocessingml/i.test(f.type + f.name)) { setErr('files', ERR.type); return; }
       if (f.size > MAXB) { setErr('files', ERR.taille); return; }
       if (files.some(function (g) { return g.name === f.name && g.size === f.size; })) return;
       files.push(f);

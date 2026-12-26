@@ -43,10 +43,17 @@ try {
             if ($size > RKC_MAX_FILE_BYTES || $total > RKC_MAX_TOTAL_BYTES) { rkc_abort($dir); rkc_json(['ok' => false, 'err' => 'taille'], 400); }
             $type = rkc_sniff($F['tmp_name'][$i]);
             if ($type === 'image/heic') { rkc_abort($dir); rkc_json(['ok' => false, 'err' => 'heic'], 400); }
+            if ($type === 'application/msword') { rkc_abort($dir); rkc_json(['ok' => false, 'err' => 'doc'], 400); }
             if (!$type) { rkc_abort($dir); rkc_json(['ok' => false, 'err' => 'type', 'detail' => $F['name'][$i]], 400); }
             $stored = 'f' . $i;
             move_uploaded_file($F['tmp_name'][$i], $dir . '/' . $stored);
-            if ($type !== 'application/pdf') { [$p, $type] = rkc_shrink_image($dir . '/' . $stored, $type); $stored = basename($p); }
+            if ($type === 'application/zip') {
+                $txt = rkc_docx_text($dir . '/' . $stored);
+                if ($txt === null) { rkc_abort($dir); rkc_json(['ok' => false, 'err' => 'type', 'detail' => $F['name'][$i]], 400); }
+                if (mb_strlen($txt) < 80) { rkc_abort($dir); rkc_json(['ok' => false, 'err' => 'wordvide'], 400); }
+                file_put_contents($dir . '/' . $stored, $txt); $type = 'text/plain';
+            }
+            elseif ($type !== 'application/pdf') { [$p, $type] = rkc_shrink_image($dir . '/' . $stored, $type); $stored = basename($p); }
             if ($type === 'application/pdf' && filesize($dir . '/' . $stored) > 25 * 1024 * 1024) { rkc_abort($dir); rkc_json(['ok' => false, 'err' => 'taille'], 400); }
             $name = mb_substr(preg_replace('/[^\p{L}\p{N} ._()\-]/u', '_', (string)$F['name'][$i]), 0, 80);
             $files[] = ['name' => $name, 'stored' => $stored, 'type' => $type];
