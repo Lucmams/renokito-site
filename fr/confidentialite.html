@@ -24,7 +24,7 @@
 <header class="site-header">
   <div class="wrap">
     <a class="logo" href="index.html" aria-label="renokito, accueil"><svg width="30" height="30" viewBox="0 0 194 194" aria-hidden="true"><rect class="lg-fr" x="9" y="9" width="176" height="176" fill="none" stroke-width="18"/><path class="lg-r" d="M45 156V55h28v25C78 72 90 58 99 55h29v29H96C84 85 75 95 73 107v49z"/><rect class="lg-dot" x="77" y="123" width="33" height="33"/></svg>renokito</a>
-    <nav class="menu" id="menu" aria-label="Navigation principale"><a href="index.html">Accueil</a><a href="guides.html">Guides</a><a href="blog/">Blog</a><a href="galerie.html">Galerie</a><a href="contact.html">Contact</a></nav>
+    <nav class="menu" id="menu" aria-label="Navigation principale"><a href="index.html">Accueil</a><a href="guides.html">Guides</a><a href="comparateur.html">Comparateur</a><a href="blog/">Blog</a><a href="galerie.html">Galerie</a><a href="contact.html">Contact</a></nav>
     <div class="head-tools">
       <a class="btn btn-mark btn-cart" href="guides.html" data-cart aria-label="Ouvrir le panier" title="Ouvrir le panier"><svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 3h2.2l2 9.2a1.2 1.2 0 0 0 1.2.9h7.7a1.2 1.2 0 0 0 1.2-.9L17.6 6H5.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="16.6" r="1.4" fill="currentColor"/><circle cx="14.6" cy="16.6" r="1.4" fill="currentColor"/></svg><span class="cart-count" hidden>1</span></a>
       <button class="burger" type="button" aria-controls="menu" aria-expanded="false" aria-label="Ouvrir le menu"><span></span><span></span><span></span></button>
@@ -48,6 +48,7 @@
 <p><strong>Quand vous achetez</strong>, Stripe recueille sur sa page de paiement votre adresse e-mail, votre nom, vos données de paiement et, le cas échéant, votre adresse de facturation. Nous recevons de Stripe le détail de la commande (produit, montant, date, adresse e-mail, nom)&nbsp;; nous n’avons jamais accès à vos données de carte. Notre site enregistre aussi, de façon anonymisée, le nombre de téléchargements de chaque fichier par achat.</p>
 <p><strong>Quand vous demandez le guide gratuit</strong>, nous recevons votre adresse e-mail et, si vous cochez la case prévue, votre accord pour recevoir notre lettre d’information.</p>
 <p><strong>Quand vous nous écrivez</strong> ou vous inscrivez à notre lettre d’information, nous recevons votre nom, votre adresse e-mail et votre message.</p>
+<p id="comparateur"><strong>Quand vous utilisez le comparateur de devis</strong>, nous recevons votre adresse e-mail, la description de votre projet si vous l’indiquez, et les devis que vous déposez. Les devis sont transmis à Anthropic, l’entreprise qui fournit l’intelligence artificielle qui les lit, puis supprimés de notre serveur dès la fin de l’analyse (au plus tard après 24&nbsp;heures). Anthropic n’utilise pas ces données pour entraîner ses modèles. Le résultat de l’analyse, sans les nom, adresse et téléphone du client, est gardé 30&nbsp;jours pour que votre lien reste valable, puis effacé.</p>
 
 <h2 id="cookies">Fichiers témoins (cookies)</h2>
 <p>Le site n’utilise ni cookies publicitaires, ni outil de mesure d’audience, ni pixel de réseau social. Il enregistre seulement dans votre navigateur (stockage local) les informations strictement nécessaires au service que vous demandez&nbsp;:</p>
@@ -64,6 +65,7 @@
   <li><strong>Données techniques</strong>&nbsp;: assurer la sécurité et le bon fonctionnement du site (intérêt légitime, article 6.1.f du RGPD).</li>
   <li><strong>Données de commande</strong>&nbsp;: exécuter le paiement, vous donner accès à vos fichiers, appliquer la limite de téléchargements et répondre à vos demandes (exécution du contrat, article 6.1.b)&nbsp;; tenir notre comptabilité (obligation légale, article 6.1.c)&nbsp;; prévenir la fraude (intérêt légitime, article 6.1.f).</li>
   <li><strong>Demande du guide gratuit</strong>&nbsp;: vous envoyer le lien de téléchargement (exécution de votre demande, article 6.1.b). Nous ne vous envoyons pas d’autres e-mails, sauf si vous avez coché la case de la lettre d’information (consentement).</li>
+  <li><strong>Comparateur de devis</strong>&nbsp;: lire et comparer vos devis et vous envoyer le lien vers le résultat (exécution de votre demande, article 6.1.b)&nbsp;; limiter le nombre d’analyses gratuites par adresse (intérêt légitime, article 6.1.f). Nous ne vous envoyons pas d’autres e-mails, sauf si vous avez coché la case des conseils travaux (consentement).</li>
   <li><strong>Messages</strong>&nbsp;: vous répondre (intérêt légitime).</li>
   <li><strong>Lettre d’information</strong>&nbsp;: vous l’envoyer, uniquement si vous vous y êtes inscrit (consentement, article 6.1.a). Vous pouvez le retirer à tout moment.</li>
 </ul>
@@ -75,6 +77,7 @@
   <li><strong>renokito</strong> est établi en Suisse, pays reconnu par la Commission européenne comme offrant un niveau de protection adéquat.</li>
   <li><strong>Hostinger</strong> (hébergement du site)&nbsp;: Union européenne.</li>
   <li><strong>Stripe</strong> (paiements)&nbsp;: Irlande et États-Unis.</li>
+  <li><strong>Anthropic</strong> (lecture des devis par intelligence artificielle, pour le comparateur)&nbsp;: États-Unis.</li>
 </ul>
 <p>Pour les transferts vers les États-Unis, ces prestataires s’appuient sur le cadre de protection des données UE–États-Unis (Data Privacy Framework) ou sur les clauses contractuelles types de la Commission européenne. Nous pouvons aussi communiquer des données lorsque la loi l’exige, ou pour faire valoir nos droits.</p>
 
@@ -118,6 +121,7 @@
       <div class="foot-country"><span>Pays</span><div class="country" role="group" aria-label="Choisir le pays"><a href="../ch/confidentialite.html" title="Suisse romande" hreflang="fr-CH" lang="fr-CH">CH</a><a href="index.html" aria-current="true" title="France">FR</a><a href="../us/privacy.html" title="United States" hreflang="en-US" lang="en-US">US</a></div></div>
     </div>
     <div><h3>Produits</h3><ul>
+      <li><a href="comparateur.html">Comparateur de devis</a></li>
       <li><a href="guide-3-devis.html">Guide « J’ai reçu 3 devis » (gratuit)</a></li>
       <li><a href="kit-chantier.html">Kit de suivi de chantier</a></li></ul></div>
     <div><h3>Aide</h3><ul>

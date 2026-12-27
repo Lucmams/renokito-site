@@ -178,7 +178,7 @@ function rkc_country(string $ed): array {
       'ch' => ['pays' => 'Suisse romande', 'devise' => 'CHF', 'langue' => 'français (Suisse)',
         'regles' => "- TVA suisse : 8,1 % (taux normal). Une entreprise sans numéro TVA (CHE-…) ne facture normalement pas la TVA : le signaler si un devis ajoute de la TVA sans numéro, ou n'indique rien.\n- La norme SIA 118 (conditions générales pour les travaux de construction) est l'usage : la signaler si elle est mentionnée ou absente. Garantie usuelle : 2 ans pour les défauts apparents (avis des défauts), 5 ans pour les défauts cachés.\n- Régie : travaux payés à l'heure, sans plafond. Toujours signaler une ligne en régie sans estimation d'heures ni plafond.\n- Acompte : jusqu'à environ 30 % est courant ; 50 % ou plus à la signature est élevé et doit être signalé.\n- Validité courte (moins d'un mois) : à signaler (pression pour signer vite).\n- Écrire les montants au format suisse : CHF 12'345.50."],
       'fr' => ['pays' => 'France', 'devise' => 'EUR', 'langue' => 'français (France)',
-        'regles' => "- TVA : 10 % pour la rénovation d'un logement de plus de 2 ans, 5,5 % pour les travaux de rénovation énergétique, 20 % sinon. Signaler un taux qui ne correspond pas aux travaux.\n- Mentions obligatoires : numéro SIRET, assurance décennale (nom de l'assureur, zone couverte) pour le gros œuvre et l'étanchéité, date de validité, détail des prix. Signaler toute mention absente.\n- Acompte : au-delà de 30 % à la signature, c'est élevé.\n- Écrire les montants au format français : 12 345,50 €."],
+        'regles' => "- TVA : 10 % pour la rénovation d'un logement de plus de 2 ans, 5,5 % pour les travaux de rénovation énergétique, 20 % sinon. Signaler un taux qui ne correspond pas aux travaux. Un même devis peut avoir plusieurs taux : c'est normal, chaque ligne garde le sien.\n- « TVA non applicable, art. 293 B du CGI » : l'entreprise est en franchise de TVA, le prix HT est le prix à payer. Ce n'est pas une erreur, mais le signaler pour que la comparaison se fasse sur le prix payé.\n- Mentions obligatoires : numéro SIRET, assurance décennale (nom de l'assureur, zone couverte) pour le gros œuvre et l'étanchéité, date de validité, détail des prix. Signaler toute mention absente.\n- Acompte : au-delà de 30 % à la signature, c'est élevé.\n- Écrire les montants au format français : 12 345,50 €."],
     ];
     return $C[$ed] ?? $C['ch'];
 }
@@ -231,10 +231,12 @@ function rkc_schema(): array {
               'ref' => $s('D1, D2… dans l\'ordre des fichiers'),
               'entreprise' => $s(), 'date' => $s(), 'validite' => $s(),
               'total_ht' => $num('Total hors taxes lu sur le devis'),
-              'tva_pct' => $num('Taux de TVA en %'),
+              'tva_pct' => $num('Taux de TVA en %, seulement si un seul taux s\'applique à tout le devis ; sinon null'),
+              'tva_note' => $s('Si plusieurs taux : « 10 % et 20 % ». Si pas de TVA : « non applicable ». Sinon vide'),
               'total_ttc' => $num('Total TTC lu sur le devis'),
               'acompte' => $s('Conditions de paiement, en bref'),
               'delai' => $s(), 'garantie' => $s(), 'norme' => $s('Ex. SIA 118, ou vide'),
+              'assurance' => $s('France : assurance décennale lue sur le devis (nom de l\'assureur), ou « non indiquée ». Suisse : vide'),
               'lecture' => ['type' => 'string', 'enum' => ['bonne', 'moyenne', 'difficile']]]]],
         'postes' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['poste', 'valeurs'],
             'properties' => [
@@ -346,20 +348,21 @@ function rkc_result_ok($d): bool {
 }
 
 /* ---------- Contrôles faits par le serveur (pas par l'IA) ---------- */
-function rkc_checks(array $d): array {
+function rkc_checks(array $d, string $ed = 'ch'): array {
+    $n2 = fn($x) => $ed === 'fr' ? number_format($x, 2, ',', ' ') . ' €' : number_format($x, 2, '.', "'");
     foreach ($d['devis'] ?? [] as $dv) {
         $ht = $dv['total_ht'] ?? null; $tva = $dv['tva_pct'] ?? null; $ttc = $dv['total_ttc'] ?? null;
         if (is_numeric($ht) && is_numeric($tva) && is_numeric($ttc) && $ht > 0) {
             $calc = $ht * (1 + $tva / 100);
             if (abs($calc - $ttc) > max(2, 0.005 * $ttc))
                 $d['alertes'][] = ['ref' => $dv['ref'], 'type' => 'calcul', 'gravite' => 'moyenne', 'titre' => 'Le total TTC ne correspond pas',
-                    'explication' => 'Total HT + TVA donne ' . number_format($calc, 2, '.', "'") . ', mais le devis indique ' . number_format($ttc, 2, '.', "'") . '. À faire vérifier, ou c\'est une erreur de lecture.', 'source' => 'calcul'];
+                    'explication' => 'Total HT + TVA donne ' . $n2($calc) . ', mais le devis indique ' . $n2($ttc) . '. À faire vérifier, ou c\'est une erreur de lecture.', 'source' => 'calcul'];
         }
         $sum = 0; $n = 0;
         foreach ($d['postes'] ?? [] as $p) foreach ($p['valeurs'] ?? [] as $v)
             if (($v['ref'] ?? '') === $dv['ref'] && is_numeric($v['montant'] ?? null)) { $sum += $v['montant']; $n++; }
         if ($n && is_numeric($ht) && $ht > 0 && abs($sum - $ht) > max(5, 0.02 * $ht))
-            $d['a_verifier'][] = ['ref' => $dv['ref'], 'detail' => 'La somme des postes de la grille (' . number_format($sum, 2, '.', "'") . ') ne retombe pas sur le total HT (' . number_format($ht, 2, '.', "'") . ') : une ligne a peut-être été mal rangée ou mal lue.'];
+            $d['a_verifier'][] = ['ref' => $dv['ref'], 'detail' => 'La somme des postes de la grille (' . $n2($sum) . ') ne retombe pas sur le total HT (' . $n2($ht) . ') : une ligne a peut-être été mal rangée ou mal lue.'];
     }
     return $d;
 }
@@ -375,7 +378,7 @@ function rkc_run(string $id): array {
     $r = rkc_call_api($m, $dir);
     foreach ($m['files'] as $f) @unlink($dir . '/' . $f['stored']);   // les devis ne sont jamais gardés
     if ($r['ok']) {
-        $data = rkc_checks($r['data']);
+        $data = rkc_checks($r['data'], $m['ed']);
         $data['_fichiers'] = array_map(fn($f) => $f['name'], $m['files']);
         $data['_date'] = date('c');
         file_put_contents($dir . '/result.json', json_encode($data, JSON_UNESCAPED_UNICODE), LOCK_EX);

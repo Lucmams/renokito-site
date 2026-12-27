@@ -6,6 +6,7 @@
   var input = $('#cp-input'), drop = $('#cp-drop'), list = $('#cp-files'), msg = $('#cp-msg');
   var wait = $('#cp-wait'), start = $('#cp-start'), out = $('#cp-result');
   var CFG = window.RENOKITO || {}; var TH = CFG.thousands || "'", DEC = CFG.decimal || '.', CUR = CFG.currency || 'CHF';
+  var LOC = document.documentElement.lang || 'fr-CH', FR = LOC === 'fr-FR';
   var MAX = 8, MAXB = 15 * 1024 * 1024, files = [];
 
   var ERR = {
@@ -37,8 +38,9 @@
     if (n == null || isNaN(n)) return '–';
     var neg = n < 0; n = Math.abs(n);
     var p = n.toFixed(2).split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, TH);
-    var s = p[1] === '00' ? p[0] + DEC + '–' : p[0] + DEC + p[1];
-    return (neg ? '−' : '') + (cur === false ? s : CUR + ' ' + s);
+    var s = p[1] === '00' ? p[0] + (CFG.dash === false ? '' : DEC + '–') : p[0] + DEC + p[1];
+    s = (neg ? '−' : '') + s;
+    return cur === false ? s : (CFG.symbolAfter ? s + '\u00a0' + CUR : CUR + ' ' + s);
   }
   function kb(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' Mo' : Math.max(1, Math.round(b / 1024)) + ' Ko'; }
   function setErr(id, t) { var e = $('#cp-err-' + id); if (e) e.textContent = t || ''; }
@@ -145,7 +147,7 @@
     var dv = d.devis || [], refs = dv.map(function (x) { return x.ref; });
     var name = {}; dv.forEach(function (x) { name[x.ref] = x.entreprise || x.ref; });
     var cheap = (d.synthese || {}).moins_cher_papier;
-    var date = d._date ? new Date(d._date).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    var date = d._date ? new Date(d._date).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     var h = '<div class="wrap">';
 
     h += '<div class="cp-head"><div><p class="crumbs" style="color:var(--ink-soft);margin:0 0 6px">Comparaison du ' + esc(date) + ' · ' + dv.length + ' devis</p><h2>' + esc((d.projet || {}).titre || 'Comparaison de vos devis') + '</h2><p>' + esc((d.projet || {}).resume || '') + '</p></div>' +
@@ -161,8 +163,8 @@
       return '<div class="cp-card"><span class="ref">' + esc(x.ref) + '</span><h3>' + esc(x.entreprise) + '</h3>' +
         (x.ref === cheap ? '<span class="cheap">Le moins cher sur le papier</span>' : '') +
         '<span class="tot num">' + money(x.total_ht) + ' <small style="font-size:.6em;font-weight:600">HT</small></span>' +
-        '<span class="ttc">' + (x.total_ttc != null ? money(x.total_ttc) + ' TTC' : 'TTC non indiqué') + (x.tva_pct != null ? ' · TVA ' + String(x.tva_pct).replace('.', ',') + ' %' : '') + '</span>' +
-        '<dl>' + row('Acompte', x.acompte) + row('Délai', x.delai) + row('Validité', x.validite) + row('Garantie', x.garantie) + row('Norme', x.norme) +
+        '<span class="ttc">' + (x.total_ttc != null ? money(x.total_ttc) + ' TTC' : 'TTC non indiqué') + (x.tva_pct != null ? ' · TVA ' + String(x.tva_pct).replace('.', ',') + ' %' : (x.tva_note ? ' · TVA ' + esc(x.tva_note) : '')) + '</span>' +
+        '<dl>' + row('Acompte', x.acompte) + row('Délai', x.delai) + row('Validité', x.validite) + row('Garantie', x.garantie) + (FR ? row('Assurance', x.assurance) : row('Norme', x.norme)) +
         '<dt>Lecture</dt><dd class="read-' + esc(x.lecture) + '">' + ({ bonne: 'bonne', moyenne: 'moyenne, à vérifier', difficile: 'difficile, à vérifier' }[x.lecture] || '–') + '</dd>' +
         '<dt>Alertes</dt><dd>' + na + '</dd></dl><button class="btn btn-line btn-sm cp-suivre" type="button" data-suivre="' + esc(x.ref) + '">Suivre mon chantier avec ce devis</button></div>';
     }).join('') + '</div>';
@@ -179,7 +181,8 @@
         return '<td class="is-' + esc(st) + '">' + top + (top && chip ? '<br>' : '') + chip + (v.detail ? '<small>' + esc(v.detail) + '</small>' : '') + '</td>';
       }).join('') + '</tr>';
     });
-    h += '</tbody><tfoot><tr><td>Total HT du devis</td>' + refs.map(function (r) { var x = dv.filter(function (y) { return y.ref === r; })[0]; return '<td class="num">' + money(x.total_ht, false) + '</td>'; }).join('') + '</tr></tfoot></table></div>' +
+    h += '</tbody><tfoot><tr><td>Total HT du devis</td>' + refs.map(function (r) { var x = dv.filter(function (y) { return y.ref === r; })[0]; return '<td class="num">' + money(x.total_ht, false) + '</td>'; }).join('') + '</tr>' +
+      (dv.some(function (x) { return x.total_ttc != null; }) ? '<tr><td>Total TTC (ce que vous payez)</td>' + dv.map(function (x) { return '<td class="num">' + money(x.total_ttc, false) + '</td>'; }).join('') + '</tr>' : '') + '</tfoot></table></div>' +
       '<div class="cp-legend"><span><span class="cp-st cp-st--absent">absent</span> n’apparaît pas</span><span><span class="cp-st cp-st--exclu">non compris</span> exclu par l’entreprise</span><span><span class="cp-st cp-st--flou">flou</span> impossible à chiffrer</span><span><span class="cp-st cp-st--inclus_ailleurs">compris ailleurs</span> dans une autre ligne</span></div></div>';
 
     h += '<div class="cp-sec"><h2>Points d’attention</h2><p>Oublis, exclusions, mots flous et conditions à faire préciser avant de signer.</p><div class="cp-alerts">' +
@@ -216,7 +219,7 @@
     var ht = +x.total_ht, ttc = +x.total_ttc, tva = +x.tva_pct;
     var f = ht > 0 && ttc > 0 ? ttc / ht : (tva > 0 ? 1 + tva / 100 : 1);
     var NOTE = { absent: 'Absent du devis : à prévoir ou à demander.', exclu: 'Non compris dans le devis : à prévoir.', flou: 'Flou dans le devis : prix à faire préciser.', inclus_ailleurs: 'Compris dans une autre ligne du devis.' };
-    var j = { pays: document.documentElement.lang === 'fr-FR' ? 'fr' : 'ch', titre: (RES.projet || {}).titre || '', entreprise: x.entreprise || x.ref, facteur: f, total: ttc > 0 ? ttc : (ht > 0 ? ht * f : null),
+    var j = { pays: FR ? 'fr' : 'ch', titre: (RES.projet || {}).titre || '', entreprise: x.entreprise || x.ref, facteur: f, total: ttc > 0 ? ttc : (ht > 0 ? ht * f : null),
       postes: (RES.postes || []).map(function (p) {
         var v = (p.valeurs || []).filter(function (y) { return y.ref === ref; })[0] || { statut: 'absent' }, pris = v.statut !== 'absent' && v.statut !== 'exclu' && typeof v.montant === 'number';
         return { nom: p.poste, montant: pris ? v.montant : null, note: NOTE[v.statut] || '' };
@@ -243,7 +246,7 @@
   var PASS = null; try { PASS = localStorage.getItem('rk-pass'); } catch (e) {}
   var box = $('#cp-pass');
   function setPass(c) { PASS = c; try { if (c) localStorage.setItem('rk-pass', c); else localStorage.removeItem('rk-pass'); } catch (e) {} }
-  function fmtDate(s) { return new Date(s + 'T12:00:00').toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  function fmtDate(s) { return new Date(s + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' }); }
   function showPass(info) {
     if (!box || !info) return;
     box.hidden = false; box.className = 'cp-pass is-on';
@@ -253,8 +256,9 @@
     if (!box) return;
     var t = why === 'deja' ? 'Vous avez déjà utilisé votre comparaison gratuite.' : (why === 'passinvalide' ? ERR.passinvalide : 'La comparaison gratuite va jusqu’à 3 devis.');
     box.hidden = false; box.className = 'cp-pass';
+    if (!lien) { box.innerHTML = '<strong>' + esc(t) + '</strong><span>' + (why === 'deja' ? 'Le résultat reste accessible par le lien reçu par e-mail, pendant 30 jours.' : 'Gardez les 3 devis les plus sérieux et relancez la comparaison.') + '</span>'; box.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     box.innerHTML = '<strong>' + esc(t) + '</strong><span>Avec le pass projet (' + esc(prix || '') + ', paiement unique), comparez jusqu’à 8 devis et refaites la comparaison à chaque devis corrigé ou nouvelle offre, pendant 3 mois.</span>' +
-      (lien ? '<a class="btn btn-mark btn-sm" href="' + esc(lien) + '">Prendre le pass projet</a>' : '<em>Le pass projet arrive très bientôt.</em>');
+      '<a class="btn btn-mark btn-sm" href="' + esc(lien) + '">Prendre le pass projet</a>';
     box.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   function checkPass() {
