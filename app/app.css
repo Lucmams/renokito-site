@@ -104,6 +104,17 @@ em,.ko{font-style:normal;color:var(--mark)}
 .fr s{display:block;height:100%;background:#3D66AD}.fr i.ok s,.fr i.ko s{background:transparent}
 .fr u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);z-index:1}
 
+/* ---------- Préparer le planning ---------- */
+.et-i{margin:0 0 16px}
+.etp{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.etp li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--rule);padding:6px 0}
+.etc{flex:1;min-width:0;display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;line-height:1.3;overflow-wrap:anywhere}
+.etc input{width:20px;height:20px;flex:none;accent-color:var(--mark-line)}
+.etc small{display:block;color:var(--ink-soft);font-size:.84rem}
+dialog .etp input[type=text]{width:4.2rem;flex:none;text-align:right}
+.etp input:disabled{opacity:.4}
+.et-f{font-weight:700;margin-top:14px}.et-f:empty{display:none}
+
 /* ---------- Boutons à choix ---------- */
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg label{position:relative;font-weight:600!important;cursor:pointer}

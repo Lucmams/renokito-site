@@ -270,7 +270,8 @@
     planning: function (r, t) {
       var l = c.taches.slice().sort(function (a, b) { return (a.debut || '9').localeCompare(b.debut || '9') || (a.fin || '9').localeCompare(b.fin || '9'); }), ds = [];
       var h = tete('Planning', c.taches.length ? r.finies + ' sur ' + pl(c.taches.length, 'tâche terminée', 'tâches terminées') + ', avancement ' + pc(r.avance) + '.' : '', 'taches', 'Ajouter une tâche');
-      if (!l.length) return h + vide('Ajoutez les grandes étapes avec leurs dates. Demandez-les à l’entreprise par écrit : elles serviront de référence en cas de retard.');
+      var prep = M.etapes(c).length ? '<p class="bts"><button type="button" class="btn btn-line btn-sm" data-act="etapes">Préparer à partir de mes lots</button></p>' : '';
+      if (!l.length) return h + vide('Ajoutez les grandes étapes avec leurs dates. Demandez-les à l’entreprise par écrit : elles serviront de référence en cas de retard.') + prep;
       l.forEach(function (x) { if (x.debut) ds.push(x.debut); if (x.fin) ds.push(x.fin); });
       var a, z, axe = '', auj = '';
       if (ds.length) {
@@ -284,7 +285,7 @@
         var retard = x.statut !== 'Terminé' && x.fin && x.fin < t, b = '';
         if (x.debut && x.fin) b = '<span class="fr">' + auj + '<i class="' + (x.statut === 'Terminé' ? 'ok' : x.statut === 'Bloqué' || retard ? 'ko' : '') + '" style="left:' + (100 * (M.jour(x.debut) - a) / (z - a)).toFixed(2) + '%;width:' + (100 * M.duree(x) / (z - a)).toFixed(2) + '%"><s style="width:' + Math.round((x.avance || 0) * 100) + '%"></s></i></span>';
         return '<li><button type="button" class="lg" data-edite="taches:' + x.id + '"><span class="g"><b>' + esc(x.nom) + '</b><small>' + meta([x.debut && x.fin ? jma(x.debut, true) + ' au ' + jma(x.fin, true) + ' (' + M.duree(x) + ' j)' : 'dates à fixer', ent(x)]) + '</small></span><span class="d">' + pill(retard && x.statut !== 'Bloqué' ? 'En retard' : x.statut) + (x.avance && x.avance < 1 ? '<small class="num">' + pc(x.avance) + '</small>' : '') + '</span>' + b + '</button></li>';
-      }).join('') + '</ul>';
+      }).join('') + '</ul>' + prep;
     },
     carnet: function () {
       var l = c.carnet.slice().sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
@@ -314,7 +315,7 @@
         '<section class="bloc"><div class="tb"><h2>Entreprises</h2><button type="button" class="btn btn-line btn-sm" data-ajoute="entreprises">Ajouter</button></div>' + (c.entreprises.length ? '<ul class="liste">' + c.entreprises.map(function (e) { return ligne('entreprises', e, e.nom, meta([e.role, e.contact, e.tel, e.email]), '', e.assur === 'Oui' ? '<small>assurance vérifiée</small>' : ''); }).join('') + '</ul>' : vide('Ajoutez les entreprises et leurs contacts.')) + '</section>' +
         '<section class="bloc"><h2>Garder vos données</h2><p class="aide">Tout est enregistré dans ce navigateur, sur cet appareil. Rien ne nous est envoyé. Si vous effacez les données du navigateur, le chantier est perdu, et Safari peut les effacer si vous ne venez pas pendant 7 jours. Faites une sauvegarde de temps en temps : elle sert aussi à passer d’un appareil à l’autre.</p>' +
         '<div class="bts"><button type="button" class="btn btn-mark btn-sm" data-act="sauver">Enregistrer une sauvegarde</button><button type="button" class="btn btn-line btn-sm" data-act="excel">Exporter en Excel</button><button type="button" class="btn btn-line btn-sm" data-act="pdf">Imprimer ou PDF</button></div>' + (c.sauve ? '<p class="aide">Dernière sauvegarde : ' + jma(new Date(c.sauve).toISOString().slice(0, 10)) + '.</p>' : '') + '</section>' +
-        '<section class="bloc"><h2>Mes chantiers</h2><div id="chantiers"></div><div class="bts"><button type="button" class="btn btn-line btn-sm" data-act="nouveau">Nouveau chantier</button><button type="button" class="btn btn-line btn-sm" data-act="importer">Importer un fichier</button></div></section>';
+        blocInstalle() + '<section class="bloc"><h2>Mes chantiers</h2><div id="chantiers"></div><div class="bts"><button type="button" class="btn btn-line btn-sm" data-act="nouveau">Nouveau chantier</button><button type="button" class="btn btn-line btn-sm" data-act="importer">Importer un fichier</button></div></section>';
     }
   };
 
@@ -400,6 +401,53 @@
     });
   }
 
+  /* ---------- Planning préparé à partir des lots ---------- */
+  function etapes() {
+    var l = M.etapes(c), t = M.auj(); if (!l.length) return;
+    var form = boite('Préparer le planning', '<p class="aide et-i">Vos lots, dans l’ordre habituel d’un chantier. Indiquez les durées données par les entreprises, week-ends compris : les étapes se suivent. Sans durée, l’étape est ajoutée sans dates. Vous pourrez tout modifier ensuite.</p>' +
+      '<div class="field"><label for="f-et-d">Début du chantier</label><input type="date" id="f-et-d" value="' + esc(c.debut || t) + '"></div>' +
+      '<ul class="etp">' + l.map(function (x, i) { return '<li><label class="etc"><input type="checkbox" data-i="' + i + '"' + (x.garde ? ' checked' : '') + '><span>' + esc(x.nom) + '<small></small></span></label><input type="text" inputmode="numeric" maxlength="3" data-j="' + i + '" aria-label="Durée en jours : ' + esc(x.nom) + '" placeholder="–"><span aria-hidden="true">j</span></li>'; }).join('') + '</ul><p class="et-f" role="status"></p><span class="err"></span>',
+      '<button type="submit" class="btn btn-mark">Ajouter au planning</button>');
+    var deb = $('#f-et-d', form), err = $('.corps > .err', form);
+    function pris() {
+      return l.map(function (x, i) { var j = $('[data-j="' + i + '"]', form).value.trim(); return { i: i, x: x, brut: j, jours: /^\d{1,3}$/.test(j) && +j ? +j : null, oui: $('[data-i="' + i + '"]', form).checked }; }).filter(function (y) { return y.oui; });
+    }
+    function montre() {
+      var p = pris(), d = M.enchaine(deb.value, p), fin = '', sans = 0;
+      form.querySelectorAll('.etc small').forEach(function (s) { s.textContent = ''; });
+      l.forEach(function (x, i) { $('[data-j="' + i + '"]', form).disabled = !$('[data-i="' + i + '"]', form).checked; });
+      p.forEach(function (y, k) { if (d[k].fin) { fin = d[k].fin; $('[data-i="' + y.i + '"]', form).parentNode.querySelector('small').textContent = jma(d[k].debut, true) + ' au ' + jma(d[k].fin, true); } else sans++; });
+      $('.et-f', form).textContent = fin ? 'Fin le ' + jma(fin) + (sans ? ', sans compter ' + pl(sans, 'étape sans durée', 'étapes sans durée') : '') + (c.fin && fin > c.fin ? '. C’est après la fin prévue du projet (' + jma(c.fin) + ').' : '.') : '';
+      err.textContent = '';
+    }
+    form.addEventListener('input', montre); montre();
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var p = pris(), mal = p.filter(function (y) { return y.brut && !y.jours; })[0];
+      if (!p.length) { err.textContent = 'Cochez au moins une étape.'; return; }
+      if (mal) { err.textContent = 'Écrivez un nombre de jours, par exemple 5.'; $('[data-j="' + mal.i + '"]', form).focus(); return; }
+      if (!deb.value && p.some(function (y) { return y.jours; })) { err.textContent = 'Indiquez la date de début.'; deb.focus(); return; }
+      var d = M.enchaine(deb.value, p), neuves = p.map(function (y, k) { return { id: M.id(), nom: y.x.nom, lot: y.x.lot, ent: y.x.ent, debut: d[k].debut, fin: d[k].fin, statut: 'À venir', avance: 0 }; });
+      c.taches = c.taches.concat(neuves);
+      garde().then(function () {
+        ferme(); dessine();
+        dis(pl(neuves.length, 'étape ajoutée', 'étapes ajoutées') + '. Faites confirmer les dates par écrit.', true, 'Annuler', function () { c.taches = c.taches.filter(function (x) { return neuves.indexOf(x) < 0; }); garde().then(dessine); });
+      });
+    });
+  }
+
+  /* ---------- Écran d'accueil et usage hors connexion ---------- */
+  var invite = null, installee = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); invite = e; if (c && page === 'projet' && !dlg.open) dessine(); });
+  window.addEventListener('appinstalled', function () { invite = null; installee = true; if (c && page === 'projet' && !dlg.open) dessine(); });
+  if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  function blocInstalle() {
+    if (installee) return '';
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    return '<section class="bloc"><h2>Sur votre écran d’accueil</h2><p class="aide">' + (ios ? 'Dans Safari, touchez Partager, puis « Sur l’écran d’accueil ». L’application installée a sa propre mémoire : enregistrez d’abord une sauvegarde, puis importez-la dans l’application installée.' : invite ? 'Le suivi s’ouvre alors comme une application, avec les mêmes données.' : 'Dans le menu de votre navigateur, choisissez « Installer » ou « Ajouter à l’écran d’accueil », si c’est proposé.') + ' Une fois ouvert, le suivi fonctionne aussi sans réseau, à la cave comme sur le chantier.</p>' + (invite && !ios ? '<div class="bts"><button type="button" class="btn btn-line btn-sm" data-act="installer">Installer</button></div>' : '') + '</section>';
+  }
+  function installer() { if (!invite) return; var i = invite; invite = null; i.prompt(); i.userChoice.then(dessine, dessine); }
+
   /* ---------- Actions ---------- */
   function reglages(o) {
     var neuf = !o, champs, avant = c;
@@ -481,7 +529,7 @@
   function panne() { dis('L’enregistrement a échoué. En navigation privée, ou si la mémoire est pleine, l’application ne peut pas garder vos données.', true); }
 
   var ACT = {
-    nouveau: function () { reglages(null); }, reglages: function () { reglages(c); }, plus: plus, pdf: imprime,
+    nouveau: function () { reglages(null); }, reglages: function () { reglages(c); }, plus: plus, pdf: imprime, etapes: etapes, installer: installer,
     sauver: function () { sauver().catch(function () { dis('La sauvegarde a échoué.', true); }); },
     excel: function () { try { telecharge(X.exporte(c), nomFichier('xlsx')); dis('Fichier Excel créé.'); } catch (e) { dis('L’export a échoué.', true); } },
     importer: function () { $('#fichier').click(); }, tout: function () { filtre.tout = true; dessine(); },

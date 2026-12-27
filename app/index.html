@@ -8,7 +8,10 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='-12%20-12%20218%20218'%3E%3Crect%20x='-12'%20y='-12'%20width='218'%20height='218'%20rx='28'%20fill='%231B304A'/%3E%3Crect%20x='9'%20y='9'%20width='176'%20height='176'%20fill='none'%20stroke='%23F4EFE6'%20stroke-width='18'/%3E%3Cpath%20d='M45%20156V55h28v25C78%2072%2090%2058%2099%2055h29v29H96C84%2085%2075%2095%2073%20107v49z'%20fill='%23F4EFE6'/%3E%3Crect%20x='77'%20y='123'%20width='33'%20height='33'%20fill='%23E8743B'/%3E%3C/svg%3E">
 <link rel="preload" href="../assets/fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/site.css?v=cffdbfea">
-<link rel="stylesheet" href="app.css?v=2">
+<link rel="stylesheet" href="app.css?v=3">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="theme-color" content="#16233F">
 <link rel="canonical" href="https://renokito.com/app/">
 <meta property="og:title" content="Suivi de chantier en ligne, gratuit et sans compte | renokito">
 <meta property="og:description" content="Budget, factures, suppléments, planning, carnet avec photos et réception, depuis votre téléphone.">
@@ -30,7 +33,7 @@
       <h1>Votre chantier, à jour dans votre poche</h1>
       <p class="lede">Ce que vous avez signé, ce que vous avez payé, ce qui est en retard. Notez-le ici au fil des travaux, depuis le téléphone ou l’ordinateur.</p>
       <div class="cta-row"><button type="button" class="btn btn-mark" data-act="nouveau">Commencer mon chantier</button><button type="button" class="btn btn-line" data-act="exemple">Voir un exemple rempli</button></div>
-      <p class="ac-n">Gratuit pendant la bêta, sans compte. Vos données restent dans votre navigateur.</p>
+      <p class="ac-n">Gratuit pendant la bêta, sans compte. Vos données restent dans votre navigateur. Fonctionne aussi sans réseau.</p>
     </div></section>
     <section class="section" id="reprendre" hidden><div class="wrap"><h2>Reprendre un chantier</h2><div></div></div></section>
     <section class="section"><div class="wrap ac-g">
@@ -39,7 +42,7 @@
           <div><dt>Budget</dt><dd>Le prévu, le signé et le payé, lot par lot, avec la réserve qui reste.</dd></div>
           <div><dt>Paiements</dt><dd>Chaque facture et sa date limite. Celles en retard remontent en tête.</dd></div>
           <div><dt>Suppléments</dt><dd>Le prix, la raison et votre accord écrit, avant que le travail commence.</dd></div>
-          <div><dt>Planning</dt><dd>Les étapes sur une frise, avec ce qui a glissé.</dd></div>
+          <div><dt>Planning</dt><dd>Les étapes sur une frise, préparées à partir de vos lots, avec ce qui a glissé.</dd></div>
           <div><dt>Carnet</dt><dd>Une note par visite, avec les photos prises sur place.</dd></div>
           <div><dt>Réception</dt><dd>26 points à contrôler, pièce par pièce, et la date limite pour signaler un défaut.</dd></div>
           <div><dt>Messages</dt><dd>11 messages prêts à envoyer aux entreprises, remplis avec les données du chantier.</dd></div>
@@ -58,10 +61,10 @@
 <dialog id="dlg" aria-labelledby="dlg-t"></dialog>
 <div id="avis" role="status" aria-live="polite" hidden></div>
 <div id="papier" aria-hidden="true"></div>
-<script src="modele.js?v=1"></script>
+<script src="modele.js?v=2"></script>
 <script src="excel.js?v=1"></script>
 <script src="exemple.js?v=1"></script>
 <script src="messages.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

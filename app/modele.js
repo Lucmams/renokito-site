@@ -134,6 +134,37 @@
     r.retards = c.paiements.filter(function (p) { return statutPaiement(p, t) === 'En retard'; }).length;
     return r;
   }
-  g.RKM = { PAYS: PAYS, SCHEMA: SCHEMA, PROJET: PROJET, id: id, auj: auj, jour: jour, plus: plus, estDate: estDate, nombre: nombre, nettoie: nettoie, nouveau: nouveau, trouve: trouve, nomDe: nomDe,
+  /* Étapes d'un planning à partir des lots, dans l'ordre habituel d'un chantier. Les durées ne sont pas devinées : l'utilisateur les saisit.
+     [mots du nom du lot, rang, suite du nom de la tâche]. Un lot peut donner deux étapes (avant et après les murs). */
+  var ETAPES = [
+    [/honorair|autorisation|demarche|diagnostic|architecte|materiaux|divers|ecart avec|assurance/, 0],
+    [/nettoyage/, 95], [/installation de chantier|protection/, 10], [/demolition|depose|evacuation des|gravats|demontage/, 20], [/toiture|charpente|facade/, 25], [/gros oeuvre|beton|demol/, 28], [/fenetre|exterieure/, 35],
+    [/appareils? sanitaire|robinet|douche|wc\b/, 85], [/sanitaire|plomberie/, 40, 'arrivées et évacuations d’eau', 85, 'pose des appareils'],
+    [/electri/, 44, 'saignées et câblage', 88, 'prises, interrupteurs et luminaires'], [/chauffage|ventilation|vmc|climatisation/, 47], [/isolation/, 50],
+    [/etancheite/, 58], [/maconnerie|platr|cloison|chape|gypse/, 55], [/carrelage|faience/, 62], [/peinture|enduit|tapisserie/, 70], [/parquet|sols?\b/, 75], [/cuisine|menuiserie|porte|placard|agencement/, 80]
+  ];
+  function etapes(c) {
+    var faits = {}, l = [], appareils = c.lots.some(function (x) { return /appareils? sanitaire/i.test(x.nom); }), chiffre = c.lots.some(function (x) { return x.signe || x.prevu; });
+    c.taches.forEach(function (t) { if (t.lot) faits[t.lot] = 1; });
+    function p(rang, nom, x) { l.push({ rang: rang, n: l.length, nom: nom, lot: x ? x.id : '', ent: x ? x.ent : '', garde: !x || !chiffre || !!(x.signe || x.prevu) }); }
+    c.lots.forEach(function (x) {
+      if (faits[x.id]) return;
+      var s = x.nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').toLowerCase(), e = ETAPES.filter(function (y) { return y[0].test(s); })[0] || [null, 60];
+      if (!e[1]) return;
+      p(e[1], x.nom + (e[2] ? ' : ' + e[2] : ''), x);
+      if (e[3] && !(e[1] === 40 && appareils)) p(e[3], x.nom + ' : ' + e[4], x);
+    });
+    if (!l.length) return l;
+    [[95, 'Nettoyage de fin de chantier', /nettoyage/i], [99, 'Réception des travaux', /r[ée]ception/i]].forEach(function (y) {
+      if (!c.taches.concat(l).some(function (t) { return y[2].test(t.nom); })) p(y[0], y[1]);
+    });
+    return l.sort(function (a, b) { return a.rang - b.rang || a.n - b.n; });
+  }
+  /* Met les étapes bout à bout. jours = null : pas de dates pour cette étape. */
+  function enchaine(debut, l) {
+    var d = debut;
+    return l.map(function (x) { if (!d || !x.jours) return { debut: '', fin: '' }; var r = { debut: d, fin: plus(d, x.jours - 1) }; d = plus(r.fin, 1); return r; });
+  }
+  g.RKM = { etapes: etapes, enchaine: enchaine, PAYS: PAYS, SCHEMA: SCHEMA, PROJET: PROJET, id: id, auj: auj, jour: jour, plus: plus, estDate: estDate, nombre: nombre, nettoie: nettoie, nouveau: nouveau, trouve: trouve, nomDe: nomDe,
     statutPaiement: statutPaiement, alerteSupplement: alerteSupplement, duree: duree, limite: limite, statutControle: statutControle, calcule: calcule };
 })(typeof window !== 'undefined' ? window : globalThis);
