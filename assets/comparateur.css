@@ -111,4 +111,24 @@
   .cp-table{min-width:0;font-size:.78rem}
   .cp-card,.cp-alert,.cp-q,.cp-sum{break-inside:avoid}
   .scroll{overflow:visible!important}
+  @page{margin:14mm 12mm}
+  .cp-result .wrap{width:100%;max-width:none;padding:0;margin:0}
+  .cp-result .btn{display:none!important}
+  .cp-sec h2,.cp-sec h2+p,.cp-alertcol h3{break-after:avoid}
+  .cp-sec{margin-top:28px}
+  .cp-cards{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
+  .cp-card{padding:12px}
+  .cp-card .tot{font-size:1.05rem}
+  .cp-card dl{font-size:.74rem}
+  .cp-alerts{display:block}
+  .cp-alertcol{margin-bottom:14px}
+  .cp-table{width:100%}
+  .cp-table tr{break-inside:avoid}
+  .cp-table tfoot{display:table-row-group}
+  .cp-table td,.cp-table .cp-st{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .cp-table--large{table-layout:fixed;font-size:.62rem}
+  .cp-table--large th,.cp-table--large td{padding:6px 4px;overflow-wrap:break-word}
+  .cp-table--large th:first-child,.cp-table--large td:first-child{width:16%}
+  .cp-table--large .cp-st{padding:0;font-size:inherit;white-space:normal}
+  .cp-table--large small{font-size:.92em}
 }

@@ -170,7 +170,7 @@
     }).join('') + '</div>';
 
     h += '<div class="cp-sec"><h2>Poste par poste</h2><p>Montants hors taxes, tels qu’ils figurent sur les devis. Une case orange signale un poste absent ou non compris&nbsp;: le prix affiché n’est pas comparable tant qu’il manque.</p>' +
-      '<div class="scroll"><table class="cp-table"><thead><tr><th scope="col">Poste</th>' + refs.map(function (r) { return '<th scope="col">' + esc(name[r]) + '</th>'; }).join('') + '</tr></thead><tbody>';
+      '<div class="scroll"><table class="cp-table' + (dv.length > 4 ? ' cp-table--large' : '') + '"><thead><tr><th scope="col">Poste</th>' + refs.map(function (r) { return '<th scope="col">' + esc(name[r]) + '</th>'; }).join('') + '</tr></thead><tbody>';
     (d.postes || []).forEach(function (p) {
       var by = {}; (p.valeurs || []).forEach(function (v) { by[v.ref] = v; });
       h += '<tr><td>' + esc(p.poste) + (p.remarque ? '<small>' + esc(p.remarque) + '</small>' : '') + '</td>' + refs.map(function (r) {
