@@ -481,6 +481,7 @@
   function restaure(t) {
     var j; try { j = JSON.parse(t); } catch (e) { j = null; }
     if (!j || j.format !== 'renokito-chantier' || !j.chantier) { var er = new Error('Ce fichier n’est pas une sauvegarde renokito.'); er.lisible = true; throw er; }
+    if (!M.PAYS[j.chantier.pays]) { var ep = new Error('Cette sauvegarde vient de l’édition États-Unis. Ouvrez-la sur renokito.com/us/app/.'); ep.lisible = true; throw ep; }
     var o = M.nettoie(j.chantier), nv = {}, ps = (Array.isArray(j.photos) ? j.photos : []).filter(function (p) { return p && /^[a-f0-9]{16}$/.test(p.id) && typeof p.data === 'string'; });
     o.sauve = Date.now();
     /* Nouveaux identifiants : une sauvegarde ne remplace jamais un chantier déjà présent. */

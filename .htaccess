@@ -9,6 +9,7 @@ Header always set Strict-Transport-Security "max-age=31536000"
 </IfModule>
 # Fichiers du dépôt Git : jamais servis
 RedirectMatch 404 /\.git(/|$)
+RedirectMatch 404 ^/outils(/|$)
 <FilesMatch "(^\.gitignore|^LISEZMOI-CLAUDE\.md)$">
 Require all denied
 </FilesMatch>

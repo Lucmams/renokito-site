@@ -99,7 +99,7 @@
   function importe(buf) {
     return Promise.resolve().then(function () { return classeur(buf); }).then(function (f) {
       var pj = f.Projet, vu = {}, c = { entreprises: [], lots: [] };
-      if (!pj || !f.Budget || !f.Paiements) throw err('Ce fichier n’a pas les onglets du kit renokito (Projet, Budget, Paiements…). Seuls les kits Suisse et France peuvent être importés pour le moment.');
+      if (!pj || !f.Budget || !f.Paiements) throw err('Ce fichier n’a pas les onglets du kit renokito (Projet, Budget, Paiements…). Le kit États-Unis s’importe sur renokito.com/us/app/.');
       function champ(t) { var r = pj.filter(function (l) { return typeof l[1] === 'string' && commence(l[1], t); })[0]; return r ? r[2] : undefined; }
       c.nom = champ('Nom du projet'); c.adresse = champ('Adresse'); c.mo = champ('Maître de l'); c.debut = date(champ('Date de début')); c.fin = date(champ('Date de fin'));
       c.monnaie = champ('Monnaie'); c.budget = champ('Budget disponible'); c.reserve = champ('Réserve'); c.reception = date(champ('Date de réception'));

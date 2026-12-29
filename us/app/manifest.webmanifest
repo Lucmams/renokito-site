@@ -1,0 +1,17 @@
+{
+  "id": "/us/app/",
+  "name": "renokito, project tracker",
+  "short_name": "renokito",
+  "description": "Budget, invoices, change orders, schedule, project log and punch list for your remodel.",
+  "lang": "en-US",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#16233F",
+  "theme_color": "#16233F",
+  "icons": [
+    { "src": "../../app/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "../../app/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "../../app/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
