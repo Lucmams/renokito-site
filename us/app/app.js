@@ -553,9 +553,25 @@
   });
   $('#fichier').addEventListener('change', function (e) { var f = e.target.files[0]; e.target.value = ''; if (f) importer(f); });
 
+  /* ---------- Devis choisi dans le comparateur (déposé par la page du comparateur, même navigateur) ---------- */
+  function depuisComparateur() {
+    var j = null; try { j = JSON.parse(localStorage.getItem('rk-quote-chosen-us')); localStorage.removeItem('rk-quote-chosen-us'); } catch (e) {}
+    if (!j || !Array.isArray(j.postes) || !j.postes.length) return null;
+    var k = typeof j.facteur === 'number' && j.facteur >= 1 && j.facteur < 1.5 ? j.facteur : 1, e = M.id(), o = M.nouveau('us'), s = 0;
+    var lots = j.postes.slice(0, 60).map(function (p) {
+      var m = typeof p.montant === 'number' ? Math.round(p.montant * k * 100) / 100 : null; s += m || 0;
+      return { nom: p.nom, ent: m == null ? '' : e, prevu: m, signe: m, note: p.note };
+    });
+    if (typeof j.total === 'number' && Math.abs(j.total - s) >= 1) lots.push({ nom: 'Gap with the quote total', ent: e, prevu: Math.round((j.total - s) * 100) / 100, signe: Math.round((j.total - s) * 100) / 100, note: 'The items don’t add up exactly to the quote total. Check the quote.' });
+    o.lots = lots; o.entreprises = [{ id: e, nom: j.entreprise || 'Contractor' }]; o.nom = j.titre || '';
+    return M.nettoie(o);
+  }
+
   /* ---------- Départ ---------- */
   ouvre().then(function (b) {
     base = b;
+    var d = depuisComparateur();
+    if (d) return ajouteChantier(d).then(function () { va('budget'); dis('Quote imported: ' + pl(d.lots.length, 'item', 'items') + '. Check the amounts against the signed contract.', true); });
     var i = null; try { i = localStorage.getItem('rk-project-us'); } catch (e) {}
     return (i ? bd('chantiers', 'readonly', function (s) { return s.get(i); }) : Promise.resolve(null)).then(function (o) { c = o || null; if (c) va(location.hash.slice(1) || 'resume', true); else dessine(); });
   }).catch(function () { c = null; dessineNav(); $('#accueil').hidden = false; panne(); }).then(function () { document.body.classList.add('pret'); });

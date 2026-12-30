@@ -19,12 +19,21 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://renokito.com/assets/covers/pack-us.png">
+<style>
+@media (max-width:640px){
+  .compare--etapes{min-width:0;table-layout:fixed;font-size:.84rem}
+  .compare--etapes th,.compare--etapes td{padding:12px 7px;overflow-wrap:break-word}
+  .compare--etapes th:first-child,.compare--etapes td:first-child{width:23%;padding-left:0}
+  .compare--etapes thead th{font-size:.9rem}
+  .compare--etapes .btn{padding-inline:8px;font-size:.8rem;white-space:normal}
+}
+</style>
 </head>
 <body>
 <header class="site-header">
   <div class="wrap">
     <a class="logo" href="index.html" aria-label="renokito, home"><svg width="30" height="30" viewBox="0 0 194 194" aria-hidden="true"><rect class="lg-fr" x="9" y="9" width="176" height="176" fill="none" stroke-width="18"/><path class="lg-r" d="M45 156V55h28v25C78 72 90 58 99 55h29v29H96C84 85 75 95 73 107v49z"/><rect class="lg-dot" x="77" y="123" width="33" height="33"/></svg>renokito</a>
-    <nav class="menu" id="menu" aria-label="Main navigation"><a href="index.html">Home</a><a href="guides.html" aria-current="page">Guides</a><a href="blog/">Blog</a><a href="gallery.html">Gallery</a><a href="contact.html">Contact</a></nav>
+    <nav class="menu" id="menu" aria-label="Main navigation"><a href="index.html">Home</a><a href="guides.html" aria-current="page">Guides</a><a href="compare-quotes.html">Compare quotes</a><a href="blog/">Blog</a><a href="gallery.html">Gallery</a><a href="contact.html">Contact</a></nav>
     <div class="head-tools">
       <a class="btn btn-mark btn-cart" href="guides.html" data-cart aria-label="Open cart" title="Open cart"><svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 3h2.2l2 9.2a1.2 1.2 0 0 0 1.2.9h7.7a1.2 1.2 0 0 0 1.2-.9L17.6 6H5.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="16.6" r="1.4" fill="currentColor"/><circle cx="14.6" cy="16.6" r="1.4" fill="currentColor"/></svg><span class="cart-count" hidden>1</span></a>
       <button class="burger" type="button" aria-controls="menu" aria-expanded="false" aria-label="Open menu"><span></span><span></span><span></span></button>
@@ -136,6 +145,22 @@
     <div class="objections"><div class="objection reveal" data-delay="0"><p class="oq">“My contractor handles everything.”</p><p>They track their job, not your budget. The tracker gives you your own view: what you signed, paid and approved as extras.</p></div><div class="objection reveal" data-delay="1"><p class="oq">“I can build my own spreadsheet.”</p><p>Sure, over a few evenings. The tracker is ready now: formulas, dropdowns, dashboard, Gantt schedule and punch list, tested on a complete example.</p></div><div class="objection reveal" data-delay="2"><p class="oq">“I’m not comfortable with Excel.”</p><p>You fill in colored cells, that’s it. The PDF user guide walks you through every tab.</p></div></div>
   </div>
 </section>
+<section class="section section--sheet" aria-labelledby="h-kavant">
+  <div class="wrap">
+    <div class="head"><div class="intro"><span class="kicker">Which one do you need?</span><h2 id="h-kavant">Before you sign, then during the job</h2><p>The quote comparison helps you choose a contractor. The tracker takes over once you’ve signed.</p></div></div>
+    <table class="compare compare--etapes">
+      <thead><tr><th scope="col"></th><th scope="col">Before you sign<br><small>Quote comparison</small></th><th scope="col" class="hl">During the job<br><small>Project tracker</small></th></tr></thead>
+      <tbody>
+        <tr><td>What you have</td><td>At least 2 quotes for the same job</td><td class="hl">A signed contract</td></tr>
+        <tr><td>What you want to know</td><td>What’s missing from each quote, and what to ask</td><td class="hl">What’s done, paid and still owed</td></tr>
+        <tr><td>What you get</td><td>A line-by-line table, questions to send and a PDF</td><td class="hl">An Excel workbook: schedule, budget, payments, change orders, project log and punch list</td></tr>
+        <tr><td>Time needed</td><td>1 to 3&nbsp;minutes</td><td class="hl">15&nbsp;minutes to set up, then 5&nbsp;minutes a week</td></tr>
+        <tr><td>Price</td><td>First comparison free (up to 3&nbsp;quotes), then a $15 project pass for 3&nbsp;months and up to 8&nbsp;quotes</td><td class="hl">$49, one time</td></tr>
+        <tr><td></td><td><a class="btn btn-ink btn-sm" href="compare-quotes.html">Compare my quotes</a></td><td class="hl"><button class="btn btn-mark btn-sm" type="button" data-buy="kit">Buy the tracker</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
 <section class="section">
   <div class="wrap"><div class="upsell reveal">
   <div class="mini"><div class="cover cover--img " aria-hidden="true"><img src="../assets/covers/guide-us-420.webp" srcset="../assets/covers/guide-us-420.webp 420w, ../assets/covers/guide-us-840.webp 840w" sizes="(max-width: 640px) 70vw, 320px" width="420" height="594" alt="" decoding="async"></div><div class="cover cover--img " aria-hidden="true"><img src="../assets/covers/kit-us-420.webp" srcset="../assets/covers/kit-us-420.webp 420w, ../assets/covers/kit-us-840.webp 840w" sizes="(max-width: 640px) 70vw, 320px" width="420" height="594" alt="" decoding="async"></div></div>
@@ -175,6 +200,7 @@
       <div class="foot-country"><span>Country</span><div class="country" role="group" aria-label="Choose your country"><a href="../ch/kit-chantier.html" title="Suisse romande" hreflang="fr-CH" lang="fr-CH">CH</a><a href="../fr/kit-chantier.html" title="France" hreflang="fr-FR" lang="fr-FR">FR</a><a href="index.html" aria-current="true" title="United States">US</a></div></div>
     </div>
     <div><h3>Products</h3><ul>
+      <li><a href="compare-quotes.html">Compare contractor quotes</a></li>
       <li><a href="guide-3-quotes.html">“I Got 3 Quotes” guide (free)</a></li>
       <li><a href="renovation-tracker.html">Renovation Project Tracker</a></li>
       <li><a href="/us/app/">Online project tracker (beta)</a></li></ul></div>

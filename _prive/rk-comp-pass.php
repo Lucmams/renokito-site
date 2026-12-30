@@ -68,12 +68,18 @@ function rkc_pass_from_session(string $sid, string $ed): array {
     return ['ok' => true, 'code' => $p['code']];
 }
 function rkc_mail_pass(string $code, string $email, string $ed, int $until): void {
-    $url = 'https://renokito.com/' . $ed . '/comparateur.html#pass=' . $code;
+    $url = rkc_page_url($ed) . '#pass=' . $code; $subject = 'Votre pass projet renokito';
     $body = "Bonjour,\n\nMerci pour votre achat. Votre pass projet est actif jusqu'au " . date('d.m.Y', $until) . ".\n\n" .
         "Votre code : " . $code . "\n\nPour l'utiliser sur un autre appareil, ouvrez ce lien :\n" . $url . "\n\n" .
         "Vous pouvez comparer jusqu'à " . RKC_PASS_FILES . " devis à la fois, et refaire la comparaison chaque fois que vous recevez un devis corrigé ou une nouvelle offre (jusqu'à " . RKC_PASS_MAX . " analyses).\n\nrenokito\n";
+    if ($ed === 'us') {
+        $subject = 'Your renokito project pass';
+        $body = "Hi,\n\nThanks for your purchase. Your project pass is active until " . date('F j, Y', $until) . ".\n\n" .
+            "Your code: " . $code . "\n\nTo use it on another device, open this link:\n" . $url . "\n\n" .
+            "You can compare up to " . RKC_PASS_FILES . " quotes at a time, and run the comparison again whenever you get a revised quote or a new bid (up to " . RKC_PASS_MAX . " comparisons).\n\nrenokito\n";
+    }
     $headers = "From: renokito <" . RK_CONTACT_EMAIL . ">\r\nReply-To: " . RK_CONTACT_EMAIL . "\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
-    @mail($email, '=?UTF-8?B?' . base64_encode('Votre pass projet renokito') . '?=', $body, $headers, '-f' . RK_CONTACT_EMAIL);
+    @mail($email, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $headers, '-f' . RK_CONTACT_EMAIL);
 }
 /* L'adresse a-t-elle déjà utilisé sa comparaison gratuite ? */
 function rkc_email_used_free(string $email): bool {

@@ -179,6 +179,8 @@ function rkc_country(string $ed): array {
         'regles' => "- TVA suisse : 8,1 % (taux normal). Une entreprise sans numéro TVA (CHE-…) ne facture normalement pas la TVA : le signaler si un devis ajoute de la TVA sans numéro, ou n'indique rien.\n- La norme SIA 118 (conditions générales pour les travaux de construction) est l'usage : la signaler si elle est mentionnée ou absente. Garantie usuelle : 2 ans pour les défauts apparents (avis des défauts), 5 ans pour les défauts cachés.\n- Régie : travaux payés à l'heure, sans plafond. Toujours signaler une ligne en régie sans estimation d'heures ni plafond.\n- Acompte : jusqu'à environ 30 % est courant ; 50 % ou plus à la signature est élevé et doit être signalé.\n- Validité courte (moins d'un mois) : à signaler (pression pour signer vite).\n- Écrire les montants au format suisse : CHF 12'345.50."],
       'fr' => ['pays' => 'France', 'devise' => 'EUR', 'langue' => 'français (France)',
         'regles' => "- TVA : 10 % pour la rénovation d'un logement de plus de 2 ans, 5,5 % pour les travaux de rénovation énergétique, 20 % sinon. Signaler un taux qui ne correspond pas aux travaux. Un même devis peut avoir plusieurs taux : c'est normal, chaque ligne garde le sien.\n- « TVA non applicable, art. 293 B du CGI » : l'entreprise est en franchise de TVA, le prix HT est le prix à payer. Ce n'est pas une erreur, mais le signaler pour que la comparaison se fasse sur le prix payé.\n- Mentions obligatoires : numéro SIRET, assurance décennale (nom de l'assureur, zone couverte) pour le gros œuvre et l'étanchéité, date de validité, détail des prix. Signaler toute mention absente.\n- Acompte : au-delà de 30 % à la signature, c'est élevé.\n- Écrire les montants au format français : 12 345,50 €."],
+      'us' => ['pays' => 'United States', 'devise' => 'USD', 'langue' => 'American English',
+        'regles' => "- Sales tax depends on the state and on the type of work. Many quotes show no tax line. Never guess a rate: if nothing is said, flag it and ask whether tax is included in the total.\n- Contractor license: many states require one. Flag a quote with no license number, and tell the client to look it up on the state licensing board website.\n- Insurance: a quote should mention general liability and workers' compensation. If not, suggest asking for certificates of insurance sent directly by the insurer.\n- Allowances are placeholder budgets, not prices: if the client's choice costs more, the client pays the difference. Always flag them, with the amount.\n- Time and materials (T&M) with no not-to-exceed cap: always flag it.\n- Permits: say who pulls the permit and whether the fee is included. Flag it if the quote says nothing or says \"by owner\".\n- Deposit: some states cap it (California: 10% of the contract price or \$1,000, whichever is less, for home improvement contracts). Flag a deposit of a third or more, or a payment schedule that isn't tied to completed work. Do not state another state's limit: tell the client to check locally.\n- Lien waivers: suggest asking for one with each payment if the quote doesn't mention them.\n- Write amounts the American way: \$12,345.50."],
     ];
     return $C[$ed] ?? $C['ch'];
 }
@@ -186,6 +188,34 @@ function rkc_country(string $ed): array {
 /* ---------- Consignes et schéma pour l'IA ---------- */
 function rkc_system_prompt(string $ed): string {
     $c = rkc_country($ed);
+    if ($ed === 'us') return <<<TXT
+You help a homeowner in the {$c['pays']} compare the contractor quotes (bids, estimates) they received for the same project. You think like an experienced architect going over quotes for a friend: precise, concrete, neutral.
+
+Your task:
+1. Read each quote in full, line by line: description, quantity, unit, unit price, total, tax, terms (deposit, schedule, how long the quote is valid, warranty, license, insurance, exclusions). Quotes can be PDFs, crooked photos, or the text of a Word document (table cells separated by "|"): read carefully.
+2. Build a common grid of line items (for example "Demolition and haul-away", "Plumbing rough-in", "Plumbing fixtures", "Wall tile", "Electrical", "Painting", "Permits", "Final cleanup") and put each line of each quote under the right item, so the quotes can be compared item by item. Between 6 and 15 items. An item must mean the same thing for every quote.
+3. For each quote and each item, give the amount before sales tax (or the sum of the lines concerned) and a status code. The codes are in French, keep them exactly as written:
+   - "inclus": the item is priced in this quote;
+   - "inclus_ailleurs": covered by another line or a lump sum (amount null, explain in the detail);
+   - "absent": the item doesn't appear at all (possible omission);
+   - "exclu": the quote explicitly says it is not included or is by owner;
+   - "flou": mentioned but impossible to price or check (T&M with no cap, allowance, "approx.", "as needed", "TBD", missing quantity).
+4. Flag issues: items missing compared with the other quotes, exclusions that distort the comparison, vague wording (approx., lump sum with no detail, T&M, allowance, as needed, TBD), unfavorable terms, math that doesn't add up, lines that are hard to read.
+5. For each contractor, prepare the specific questions to ask, and a short, polite email ready to send, signed "[Your name]".
+6. Write a short summary: which quote is the lowest on paper, and why that number can mislead (excluded or missing items, allowances, T&M). Never name "the best contractor" and never recommend choosing one: you give the facts, the client decides. Never make up a market price. You can say that an excluded item "will cost extra" without a number, or give a range only if it comes from the other quotes (and say so).
+
+Rules for this country:
+{$c['regles']}
+
+General rules:
+- Amounts are numbers (no text), before sales tax when possible. If a quote shows a single total with no tax line, put that total in both total_ht and total_ttc, leave tva_pct null and write "not shown" in tva_note.
+- If a line or a number is hard to read, put it in "a_verifier" and say where to look (e.g. "Quote 2, line 4: quantity unreadable"). Better to flag a doubt than to guess.
+- Personal data: never copy the client's name, address, phone number or email. Contractor names can be mentioned.
+- If a file is not a contractor quote, say so in the alerts and leave it out of the comparison.
+- Write in {$c['langue']}, in short, simple sentences, without jargon (or explain it). No emphasis in capitals, no emoji, no em dashes.
+- Field names and codes are in French, but every text you write is in {$c['langue']}.
+- Reply only by calling the rendre_comparaison tool, once, with the full comparison. Write no text outside that call.
+TXT;
     return <<<TXT
 Tu aides un particulier qui fait des travaux chez lui ({$c['pays']}) à comparer les devis qu'il a reçus pour un même projet. Tu raisonnes comme un architecte expérimenté qui relit des devis pour un ami : précis, concret, neutre.
 
@@ -215,7 +245,9 @@ Règles générales :
 TXT;
 }
 
-function rkc_schema(): array {
+function rkc_schema(string $ed = 'ch'): array {
+    // Les noms de champs et les codes sont les mêmes partout ; seules les descriptions changent de langue.
+    $t = fn(string $fr, string $en) => $ed === 'us' ? $en : $fr;
     $s = fn($d = null) => $d ? ['type' => 'string', 'description' => $d] : ['type' => 'string'];
     $num = fn($d) => ['type' => ['number', 'null'], 'description' => $d];
     return [
@@ -223,20 +255,20 @@ function rkc_schema(): array {
       'required' => ['projet', 'devis', 'postes', 'alertes', 'questions', 'synthese', 'a_verifier'],
       'properties' => [
         'projet' => ['type' => 'object', 'required' => ['titre', 'resume'], 'properties' => [
-            'titre' => $s('Ex. « Rénovation de salle de bain (6 m²) »'),
-            'resume' => $s('1 phrase : ce que couvrent les devis')]],
+            'titre' => $s($t('Ex. « Rénovation de salle de bain (6 m²) »', 'E.g. “Bathroom remodel (60 sq ft)”')),
+            'resume' => $s($t('1 phrase : ce que couvrent les devis', '1 sentence: what the quotes cover'))]],
         'devis' => ['type' => 'array', 'items' => ['type' => 'object',
             'required' => ['ref', 'entreprise', 'total_ht', 'tva_pct', 'total_ttc', 'lecture'],
             'properties' => [
-              'ref' => $s('D1, D2… dans l\'ordre des fichiers'),
+              'ref' => $s($t('D1, D2… dans l\'ordre des fichiers', 'D1, D2… in file order')),
               'entreprise' => $s(), 'date' => $s(), 'validite' => $s(),
-              'total_ht' => $num('Total hors taxes lu sur le devis'),
-              'tva_pct' => $num('Taux de TVA en %, seulement si un seul taux s\'applique à tout le devis ; sinon null'),
-              'tva_note' => $s('Si plusieurs taux : « 10 % et 20 % ». Si pas de TVA : « non applicable ». Sinon vide'),
-              'total_ttc' => $num('Total TTC lu sur le devis'),
-              'acompte' => $s('Conditions de paiement, en bref'),
-              'delai' => $s(), 'garantie' => $s(), 'norme' => $s('Ex. SIA 118, ou vide'),
-              'assurance' => $s('France : assurance décennale lue sur le devis (nom de l\'assureur), ou « non indiquée ». Suisse : vide'),
+              'total_ht' => $num($t('Total hors taxes lu sur le devis', 'Total before sales tax as shown on the quote')),
+              'tva_pct' => $num($t('Taux de TVA en %, seulement si un seul taux s\'applique à tout le devis ; sinon null', 'Sales tax rate in %, only if the quote applies one rate to the whole subtotal; otherwise null')),
+              'tva_note' => $s($t('Si plusieurs taux : « 10 % et 20 % ». Si pas de TVA : « non applicable ». Sinon vide', 'How sales tax is handled, in a few words: “not shown”, “on materials only”, “included”. Otherwise empty')),
+              'total_ttc' => $num($t('Total TTC lu sur le devis', 'Final total to pay as shown on the quote')),
+              'acompte' => $s($t('Conditions de paiement, en bref', 'Deposit and payment terms, briefly')),
+              'delai' => $s(), 'garantie' => $s(), 'norme' => $s($t('Ex. SIA 118, ou vide', 'Contractor license number as shown on the quote, or “not shown”')),
+              'assurance' => $s($t('France : assurance décennale lue sur le devis (nom de l\'assureur), ou « non indiquée ». Suisse : vide', 'General liability and workers’ comp insurance as shown on the quote, or “not shown”')),
               'lecture' => ['type' => 'string', 'enum' => ['bonne', 'moyenne', 'difficile']]]]],
         'postes' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['poste', 'valeurs'],
             'properties' => [
@@ -244,26 +276,26 @@ function rkc_schema(): array {
               'valeurs' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['ref', 'statut'],
                   'properties' => [
                     'ref' => $s(),
-                    'montant' => $num('Montant HT de ce poste dans ce devis'),
+                    'montant' => $num($t('Montant HT de ce poste dans ce devis', 'Amount of this item in this quote, before sales tax')),
                     'statut' => ['type' => 'string', 'enum' => ['inclus', 'inclus_ailleurs', 'absent', 'exclu', 'flou']],
-                    'detail' => $s('Très court : ce qui est compris, ou pourquoi c\'est flou')]]],
-              'remarque' => $s('Facultatif : ce qui rend ce poste difficile à comparer')]]],
+                    'detail' => $s($t('Très court : ce qui est compris, ou pourquoi c\'est flou', 'Very short: what is included, or why it is vague'))]]],
+              'remarque' => $s($t('Facultatif : ce qui rend ce poste difficile à comparer', 'Optional: what makes this item hard to compare'))]]],
         'alertes' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['ref', 'type', 'gravite', 'titre', 'explication'],
             'properties' => [
-              'ref' => $s('D1, D2… ou « tous »'),
+              'ref' => $s($t('D1, D2… ou « tous »', 'D1, D2… or “tous” when it applies to all quotes')),
               'type' => ['type' => 'string', 'enum' => ['oubli', 'exclusion', 'flou', 'condition', 'calcul', 'lecture']],
               'gravite' => ['type' => 'string', 'enum' => ['haute', 'moyenne', 'basse']],
-              'titre' => $s('5 à 10 mots'),
-              'explication' => $s('1 à 2 phrases, avec la citation exacte du devis entre guillemets si utile')]]],
+              'titre' => $s($t('5 à 10 mots', '5 to 10 words')),
+              'explication' => $s($t('1 à 2 phrases, avec la citation exacte du devis entre guillemets si utile', '1 to 2 sentences, with the exact wording of the quote in quotation marks if useful'))]]],
         'questions' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['ref', 'entreprise', 'questions', 'email'],
             'properties' => [
               'ref' => $s(), 'entreprise' => $s(),
               'questions' => ['type' => 'array', 'items' => $s()],
-              'email' => $s('E-mail prêt à envoyer, avec une ligne d\'objet au début : « Objet : … »')]]],
+              'email' => $s($t('E-mail prêt à envoyer, avec une ligne d\'objet au début : « Objet : … »', 'Email ready to send, with a subject line first: “Subject: …”'))]]],
         'synthese' => ['type' => 'object', 'required' => ['texte', 'moins_cher_papier', 'points_cles'], 'properties' => [
-            'texte' => $s('3 à 5 phrases'),
-            'moins_cher_papier' => $s('ref du devis le moins cher sur le papier'),
-            'points_cles' => ['type' => 'array', 'items' => $s(), 'description' => '3 à 5 points à retenir']]],
+            'texte' => $s($t('3 à 5 phrases', '3 to 5 sentences')),
+            'moins_cher_papier' => $s($t('ref du devis le moins cher sur le papier', 'ref of the lowest quote on paper')),
+            'points_cles' => ['type' => 'array', 'items' => $s(), 'description' => $t('3 à 5 points à retenir', '3 to 5 takeaways')]]],
         'a_verifier' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['ref', 'detail'],
             'properties' => ['ref' => $s(), 'detail' => $s()]]],
       ],
@@ -274,10 +306,10 @@ function rkc_schema(): array {
 function rkc_call_api(array $meta, string $dir): array {
     $key = rkc_key();
     if ($key === '') return ['ok' => false, 'err' => 'nokey'];
-    $content = [];
+    $content = []; $us = $meta['ed'] === 'us';
     foreach ($meta['files'] as $i => $f) {
         $raw = (string)file_get_contents($dir . '/' . $f['stored']);
-        $content[] = ['type' => 'text', 'text' => 'Fichier ' . ($i + 1) . ' (D' . ($i + 1) . ') : ' . $f['name']];
+        $content[] = ['type' => 'text', 'text' => ($us ? 'File ' : 'Fichier ') . ($i + 1) . ' (D' . ($i + 1) . ') : ' . $f['name']];
         if ($f['type'] === 'text/plain') {
             $content[] = ['type' => 'document', 'source' => ['type' => 'text', 'media_type' => 'text/plain', 'data' => $raw]];
             continue;
@@ -289,15 +321,18 @@ function rkc_call_api(array $meta, string $dir): array {
             $content[] = ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $f['type'], 'data' => $data]];
     }
     $projet = trim((string)($meta['projet'] ?? ''));
-    $content[] = ['type' => 'text', 'text' =>
-        "Voici " . count($meta['files']) . " devis pour un même projet.\n" .
+    $content[] = ['type' => 'text', 'text' => $us
+        ? "Here are " . count($meta['files']) . " quotes for the same project.\n" .
+          ($projet !== '' ? "The client describes the project this way: \"" . $projet . "\"\n" : '') .
+          "Compare them and reply with the rendre_comparaison tool."
+        : "Voici " . count($meta['files']) . " devis pour un même projet.\n" .
         ($projet !== '' ? "Description du projet par le client : « " . $projet . " »\n" : '') .
         "Compare-les et réponds avec l'outil rendre_comparaison."];
     $body = [
         'model' => rkc_model(),
         'max_tokens' => 24000,   // réflexion du modèle comprise
         'system' => rkc_system_prompt($meta['ed']),
-        'tools' => [['name' => 'rendre_comparaison', 'description' => 'Renvoie la comparaison structurée des devis.', 'input_schema' => rkc_schema()]],
+        'tools' => [['name' => 'rendre_comparaison', 'description' => $us ? 'Returns the structured comparison of the quotes.' : 'Renvoie la comparaison structurée des devis.', 'input_schema' => rkc_schema($meta['ed'])]],
         // Les modèles récents refusent (erreur 400) un outil imposé : on le demande dans les consignes, puis on vérifie la réponse.
         'tool_choice' => ['type' => 'auto', 'disable_parallel_tool_use' => true],
         'messages' => [['role' => 'user', 'content' => $content]],
@@ -349,20 +384,21 @@ function rkc_result_ok($d): bool {
 
 /* ---------- Contrôles faits par le serveur (pas par l'IA) ---------- */
 function rkc_checks(array $d, string $ed = 'ch'): array {
-    $n2 = fn($x) => $ed === 'fr' ? number_format($x, 2, ',', ' ') . ' €' : number_format($x, 2, '.', "'");
+    $us = $ed === 'us';
+    $n2 = fn($x) => $us ? '$' . number_format($x, 2, '.', ',') : ($ed === 'fr' ? number_format($x, 2, ',', ' ') . ' €' : number_format($x, 2, '.', "'"));
     foreach ($d['devis'] ?? [] as $dv) {
         $ht = $dv['total_ht'] ?? null; $tva = $dv['tva_pct'] ?? null; $ttc = $dv['total_ttc'] ?? null;
         if (is_numeric($ht) && is_numeric($tva) && is_numeric($ttc) && $ht > 0) {
             $calc = $ht * (1 + $tva / 100);
             if (abs($calc - $ttc) > max(2, 0.005 * $ttc))
-                $d['alertes'][] = ['ref' => $dv['ref'], 'type' => 'calcul', 'gravite' => 'moyenne', 'titre' => 'Le total TTC ne correspond pas',
-                    'explication' => 'Total HT + TVA donne ' . $n2($calc) . ', mais le devis indique ' . $n2($ttc) . '. À faire vérifier, ou c\'est une erreur de lecture.', 'source' => 'calcul'];
+                $d['alertes'][] = ['ref' => $dv['ref'], 'type' => 'calcul', 'gravite' => 'moyenne', 'titre' => $us ? 'The total with tax doesn’t add up' : 'Le total TTC ne correspond pas',
+                    'explication' => $us ? 'Subtotal plus sales tax comes to ' . $n2($calc) . ', but the quote says ' . $n2($ttc) . '. Tax may apply to part of the work only. Ask the contractor, or check the quote for a misread number.' : 'Total HT + TVA donne ' . $n2($calc) . ', mais le devis indique ' . $n2($ttc) . '. À faire vérifier, ou c\'est une erreur de lecture.', 'source' => 'calcul'];
         }
         $sum = 0; $n = 0;
         foreach ($d['postes'] ?? [] as $p) foreach ($p['valeurs'] ?? [] as $v)
             if (($v['ref'] ?? '') === $dv['ref'] && is_numeric($v['montant'] ?? null)) { $sum += $v['montant']; $n++; }
         if ($n && is_numeric($ht) && $ht > 0 && abs($sum - $ht) > max(5, 0.02 * $ht))
-            $d['a_verifier'][] = ['ref' => $dv['ref'], 'detail' => 'La somme des postes de la grille (' . $n2($sum) . ') ne retombe pas sur le total HT (' . $n2($ht) . ') : une ligne a peut-être été mal rangée ou mal lue.'];
+            $d['a_verifier'][] = ['ref' => $dv['ref'], 'detail' => $us ? 'The items in the table add up to ' . $n2($sum) . ', but the quote total before tax is ' . $n2($ht) . '. A line may have been misread or put in the wrong place.' : 'La somme des postes de la grille (' . $n2($sum) . ') ne retombe pas sur le total HT (' . $n2($ht) . ') : une ligne a peut-être été mal rangée ou mal lue.'];
     }
     return $d;
 }
@@ -395,8 +431,10 @@ function rkc_run(string $id): array {
     return $m;
 }
 
+/* Page du comparateur, par édition (son adresse est en anglais aux États-Unis). */
+function rkc_page_url(string $ed): string { return 'https://renokito.com/' . $ed . ($ed === 'us' ? '/compare-quotes.html' : '/comparateur.html'); }
 function rkc_result_url(array $m, string $id): string {
-    return 'https://renokito.com/' . $m['ed'] . '/comparateur.html#r=' . $id . '.' . $m['token'];
+    return rkc_page_url($m['ed']) . '#r=' . $id . '.' . $m['token'];
 }
 function rkc_mail_result(array $m, string $id): void {
     $url = rkc_result_url($m, $id);
@@ -404,6 +442,12 @@ function rkc_mail_result(array $m, string $id): void {
     $body = "Bonjour,\n\nLa comparaison de vos " . count($m['files']) . " devis est prête :\n" . $url .
         "\n\nLe lien reste valable " . RKC_KEEP_DAYS . " jours. Vos fichiers ont déjà été supprimés de nos serveurs ; seul le résultat est gardé, puis effacé.\n\n" .
         "Rappel : c'est une aide à la lecture. Avant de signer, vérifiez les points signalés directement sur les devis.\n\nrenokito\nhttps://renokito.com/" . $m['ed'] . "/\n";
+    if ($m['ed'] === 'us') {
+        $subject = 'Your quote comparison is ready';
+        $body = "Hi,\n\nThe comparison of your " . count($m['files']) . " quotes is ready:\n" . $url .
+            "\n\nThe link works for " . RKC_KEEP_DAYS . " days. Your files have already been deleted from our server. We only keep the result, and then it is erased too.\n\n" .
+            "The comparison can contain reading errors. Before you sign, check the points it flags on the quotes themselves.\n\nrenokito\nhttps://renokito.com/us/\n";
+    }
     $headers = "From: renokito <" . RK_CONTACT_EMAIL . ">\r\nReply-To: " . RK_CONTACT_EMAIL . "\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
     @mail($m['email'], '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $headers, '-f' . RK_CONTACT_EMAIL);
 }

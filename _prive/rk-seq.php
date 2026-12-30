@@ -221,6 +221,9 @@ Check whether tax on materials and permit fees are in the price or extra. Two qu
 
 If any of these lines is fuzzy, ask in writing before you sign. The email template in step 5 of the guide is made for exactly that.
 
+Already have your quotes? The online comparison does this first pass for you. Upload 2 or 3 quotes (PDF, Word or photo) and it lines them up, flags what's missing or vague, and prepares the questions to ask each contractor. The first comparison is free, there's no account to create, and your quotes are deleted afterwards:
+{$b}compare-quotes.html
+
 Go further:
 \"Approx.\" on a contractor quote: what it means
 {$b}blog/approx-quantities-contractor-quote.html

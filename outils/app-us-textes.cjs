@@ -61,9 +61,13 @@ exports.BLOCS = {
     ["pl(o.lots.length, 'lot', 'lots') + ', ' + pl(o.paiements.length, 'facture', 'factures') + ', ' + pl(o.taches.length, 'tâche', 'tâches')", "pl(o.lots.length, 'trade', 'trades') + ', ' + pl(o.paiements.length, 'invoice', 'invoices') + ', ' + pl(o.taches.length, 'task', 'tasks')"],
     ["' %</output></div>'", "'%</output></div>'"],
     ["return 'chantier-' + ", "return 'project-' + "],
-    /* Pas de comparateur aux États-Unis : ne pas consommer le devis choisi sur les pages suisse ou française. */
-    ["    var d = depuisComparateur();\n    if (d) return ajouteChantier(d).then(function () { va('budget'); dis('Devis repris : ' + pl(d.lots.length, 'poste', 'postes') + '. Vérifiez les montants avec le devis signé.', true); });\n", ""],
-    [require('fs').readFileSync(require('path').join(__dirname, '../app/app.js'), 'utf8').match(/  \/\* -+ Devis choisi dans le comparateur[\s\S]*?(?=  \/\* -+ Départ)/)[0], ""]
+    /* Le comparateur américain dépose le devis choisi sous un autre nom que les pages suisse et française. */
+    ["JSON.parse(localStorage.getItem('rk-devis-choisi')); localStorage.removeItem('rk-devis-choisi');", "JSON.parse(localStorage.getItem('rk-quote-chosen-us')); localStorage.removeItem('rk-quote-chosen-us');"],
+    ["M.nouveau(j.pays === 'fr' ? 'fr' : 'ch')", "M.nouveau('us')"],
+    ["nom: 'Écart avec le total du devis'", "nom: 'Gap with the quote total'"],
+    ["'Les postes lus ne donnent pas exactement le total du devis. À vérifier sur le devis.'", "'The items don’t add up exactly to the quote total. Check the quote.'"],
+    ["nom: j.entreprise || 'Entreprise'", "nom: j.entreprise || 'Contractor'"],
+    ["'Devis repris : ' + pl(d.lots.length, 'poste', 'postes') + '. Vérifiez les montants avec le devis signé.'", "'Quote imported: ' + pl(d.lots.length, 'item', 'items') + '. Check the amounts against the signed contract.'"]
   ],
   'sw.js': [["'rk-app-1'", "'rk-us-app-1'"], ["/^rk-app-/", "/^rk-us-app-/"]]
 };
