@@ -303,7 +303,7 @@ function rkc_schema(string $ed = 'ch'): array {
 }
 
 /* ---------- Appel de l'API ---------- */
-function rkc_call_api(array $meta, string $dir): array {
+function rkc_call_api(array $meta, string $dir, array &$mes = []): array {
     $key = rkc_key();
     if ($key === '') return ['ok' => false, 'err' => 'nokey'];
     $content = []; $us = $meta['ed'] === 'us';
@@ -342,6 +342,7 @@ function rkc_call_api(array $meta, string $dir): array {
     $last = ['ok' => false, 'err' => 'api']; $t0 = time();
     for ($try = 0; $try < 3; $try++) {
         if ($try > 0) sleep(4 * $try);
+        $mes['essais'] = $try + 1;
         $ch = curl_init(getenv('RKC_API_URL') ?: 'https://api.anthropic.com/v1/messages');
         curl_setopt_array($ch, [
             CURLOPT_POST => true, CURLOPT_POSTFIELDS => $payload, CURLOPT_RETURNTRANSFER => true,
@@ -356,6 +357,9 @@ function rkc_call_api(array $meta, string $dir): array {
         $res = json_decode($raw, true);
         if ($code === 429 || $code >= 500) { $last = ['ok' => false, 'err' => 'surcharge', 'detail' => $code]; continue; }
         if ($code !== 200) return ['ok' => false, 'err' => rkc_api_err($code, (string)($res['error']['message'] ?? '')), 'detail' => $code . ' ' . substr((string)($res['error']['message'] ?? $raw), 0, 300)];
+        // Une réponse inutilisable est facturée aussi : on additionne les jetons de tous les essais.
+        $mes['modele'] = (string)($res['model'] ?? $body['model']);
+        foreach (['input_tokens' => 'entree', 'output_tokens' => 'sortie'] as $k => $c) $mes[$c] = ($mes[$c] ?? 0) + (int)($res['usage'][$k] ?? 0);
         $stop = (string)($res['stop_reason'] ?? '');
         if ($stop === 'tool_use') foreach ($res['content'] ?? [] as $blk)
             if (($blk['type'] ?? '') === 'tool_use' && ($blk['name'] ?? '') === 'rendre_comparaison' && rkc_result_ok($blk['input'] ?? null))
@@ -403,6 +407,25 @@ function rkc_checks(array $d, string $ed = 'ch'): array {
     return $d;
 }
 
+/* ---------- Mesures (durée et jetons), sans aucune donnée de visiteur ----------
+ * ~/renokito-mesures/comparateur.csv, à part du dossier des clés et des inscriptions. Ni adresse, ni nom de fichier,
+ * ni contenu, ni identifiant d'analyse ; seulement le jour, pas l'heure. Une panne ici ne doit jamais gêner l'analyse. */
+function rkc_mesure(array $m, array $mes, float $duree): void {
+    try {
+        $d = rk_home() . '/renokito-mesures';
+        if (!is_dir($d) && !@mkdir($d, 0700, true)) return;
+        $types = ['pdf' => 0, 'photo' => 0, 'word' => 0];
+        foreach ($m['files'] as $f) $types[$f['type'] === 'application/pdf' ? 'pdf' : ($f['type'] === 'text/plain' ? 'word' : 'photo')]++;
+        if (!($fh = @fopen($d . '/comparateur.csv', 'a'))) return;
+        flock($fh, LOCK_EX);
+        if ((fstat($fh)['size'] ?? 0) === 0) fwrite($fh, "jour;edition;pdf;photo;word;modele;essais;duree_s;jetons_entree;jetons_sortie;resultat\n");
+        fwrite($fh, implode(';', [date('Y-m-d'), $m['ed'], $types['pdf'], $types['photo'], $types['word'],
+            preg_replace('/[^a-z0-9.\-]/i', '', (string)($mes['modele'] ?? '')), (int)($mes['essais'] ?? 0), round($duree),
+            (int)($mes['entree'] ?? 0), (int)($mes['sortie'] ?? 0), $m['status'] === 'done' ? 'ok' : (string)($m['err'] ?? 'erreur')]) . "\n");
+        flock($fh, LOCK_UN); fclose($fh);
+    } catch (Throwable $e) { error_log('rk-comp mesure: ' . $e->getMessage()); }
+}
+
 /* ---------- Exécution d'une analyse ---------- */
 function rkc_run(string $id): array {
     $dir = rkc_job_dir($id);
@@ -411,7 +434,9 @@ function rkc_run(string $id): array {
     $m = rkc_meta($id);
     if (!$m || $m['status'] !== 'queued') { flock($lock, LOCK_UN); return $m ?? []; }
     $m['status'] = 'running'; $m['started'] = time(); rkc_save_meta($id, $m);
-    $r = rkc_call_api($m, $dir);
+    $mes = []; $t0 = microtime(true);
+    $r = rkc_call_api($m, $dir, $mes);
+    $duree = microtime(true) - $t0;
     foreach ($m['files'] as $f) @unlink($dir . '/' . $f['stored']);   // les devis ne sont jamais gardés
     if ($r['ok']) {
         $data = rkc_checks($r['data'], $m['ed']);
@@ -426,6 +451,7 @@ function rkc_run(string $id): array {
     }
     $m['ended'] = time();
     rkc_save_meta($id, $m);
+    rkc_mesure($m, $mes, $duree);
     flock($lock, LOCK_UN);
     if ($m['status'] === 'done' && !empty($m['email'])) rkc_mail_result($m, $id);
     return $m;
