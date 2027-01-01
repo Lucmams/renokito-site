@@ -200,6 +200,7 @@ Your task:
    - "absent": the item doesn't appear at all (possible omission);
    - "exclu": the quote explicitly says it is not included or is by owner;
    - "flou": mentioned but impossible to price or check (T&M with no cap, allowance, "approx.", "as needed", "TBD", missing quantity).
+   When the quote shows them, also copy the quantity and unit price into "mesure" (for example "260 sq ft at $20"). Never calculate or guess them: leave "mesure" empty if they aren't on the quote or if the item adds up several different lines.
 4. Flag issues: items missing compared with the other quotes, exclusions that distort the comparison, vague wording (approx., lump sum with no detail, T&M, allowance, as needed, TBD), unfavorable terms, math that doesn't add up, lines that are hard to read.
 5. For each contractor, prepare the specific questions to ask, and a short, polite email ready to send, signed "[Your name]".
 6. Write a short summary: which quote is the lowest on paper, and why that number can mislead (excluded or missing items, allowances, T&M). Never name "the best contractor" and never recommend choosing one: you give the facts, the client decides. Never make up a market price. You can say that an excluded item "will cost extra" without a number, or give a range only if it comes from the other quotes (and say so).
@@ -228,6 +229,7 @@ Ta tâche :
    - "absent" : le poste n'apparaît pas du tout (oubli possible) ;
    - "exclu" : le devis dit explicitement que ce n'est pas compris ou que c'est à la charge du client ;
    - "flou" : présent mais impossible à chiffrer ou à vérifier (régie sans plafond, « env. », « selon besoin », quantité manquante…).
+   Quand le devis les donne, recopie aussi la quantité et le prix unitaire dans "mesure" (par exemple « 24 m² à 110.– »). Ne les calcule pas et ne les devine pas : laisse "mesure" vide s'ils ne sont pas sur le devis ou si le poste additionne plusieurs lignes différentes.
 4. Repérer les alertes : oublis par rapport aux autres devis, exclusions qui faussent la comparaison, mots flous (env., forfait sans détail, régie, selon besoin, à convenir), conditions défavorables, incohérences de calcul, lignes mal lues.
 5. Préparer, pour chaque entreprise, les questions précises à lui poser, et un e-mail court, poli et prêt à envoyer, signé « [Votre nom] ».
 6. Rédiger une synthèse courte : qui est le moins cher sur le papier, et pourquoi ce chiffre peut tromper (postes exclus ou absents, régie). Ne désigne jamais « la meilleure entreprise » et ne recommande pas d'en choisir une : tu donnes les éléments, le client décide. N'invente aucun prix de marché ; tu peux dire qu'un poste exclu « coûtera en plus » sans chiffrer, ou citer une fourchette uniquement si elle se déduit des autres devis (en le disant).
@@ -278,6 +280,7 @@ function rkc_schema(string $ed = 'ch'): array {
                     'ref' => $s(),
                     'montant' => $num($t('Montant HT de ce poste dans ce devis', 'Amount of this item in this quote, before sales tax')),
                     'statut' => ['type' => 'string', 'enum' => ['inclus', 'inclus_ailleurs', 'absent', 'exclu', 'flou']],
+                    'mesure' => $s($t('Quantité et prix unitaire lus sur le devis, ex. « 24 m² à 110.– » ; vide si absents ou si le poste regroupe plusieurs lignes', 'Quantity and unit price as shown on the quote, e.g. “260 sq ft at $20”; empty if missing or if the item covers several lines')),
                     'detail' => $s($t('Très court : ce qui est compris, ou pourquoi c\'est flou', 'Very short: what is included, or why it is vague'))]]],
               'remarque' => $s($t('Facultatif : ce qui rend ce poste difficile à comparer', 'Optional: what makes this item hard to compare'))]]],
         'alertes' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['ref', 'type', 'gravite', 'titre', 'explication'],

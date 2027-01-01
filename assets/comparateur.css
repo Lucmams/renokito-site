@@ -18,6 +18,7 @@
 .cp-files{list-style:none;padding:0;margin:0;display:grid;gap:8px;counter-reset:f}
 .cp-files li{counter-increment:f;display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--rule);border-radius:8px;font-size:.92rem}
 .cp-files li::before{content:"Devis " counter(f);font-weight:800;color:var(--mark);font-size:.8rem;white-space:nowrap}
+:lang(en) .cp-files li::before{content:"Quote " counter(f)}
 .cp-files .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cp-files .sz{color:var(--ink-soft);font-size:.8rem}
 .cp-files button{border:0;background:none;color:var(--ink-soft);font:inherit;font-size:1.2rem;line-height:1;cursor:pointer;padding:2px 6px}
@@ -56,6 +57,7 @@
 .cp-card .read-moyenne,.cp-card .read-difficile{color:var(--mark);font-weight:700}
 .cp-suivre{margin-top:14px;white-space:normal}
 .cp-sec h2{font-size:var(--step-2);margin:0 0 6px}
+.cp-legend+.cp-help{margin:12px 0 0!important}
 .cp-sec>p{color:var(--ink-soft);margin:0 0 16px}
 .cp-table{width:100%;border-collapse:collapse;min-width:620px;font-size:.92rem;background:var(--sheet)}
 .cp-table th,.cp-table td{padding:11px 12px;border-bottom:1px solid var(--rule);text-align:right;vertical-align:top}
@@ -65,6 +67,11 @@
 .cp-table td:first-child small{text-align:left}
 .cp-table tfoot td{font-weight:800;border-top:2px solid var(--ink)}
 .cp-table .num{white-space:nowrap}
+.cp-table .cp-ecart{background:var(--paper);color:var(--ink-soft)}
+.cp-table tfoot .cp-communs td{font-weight:600}
+.cp-hero-lien{margin:18px 0 0}
+.cp-hero-lien a{color:inherit;font-weight:700}
+.cp-exemple{margin:0 0 26px}
 .cp-st{display:inline-block;font-size:.74rem;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .cp-st--absent,.cp-st--exclu{background:var(--mark-soft);color:var(--mark)}
 .cp-st--flou{background:#FFF3C9;color:#7A5A00}

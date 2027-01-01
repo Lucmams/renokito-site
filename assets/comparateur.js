@@ -107,6 +107,7 @@
   /* ---------- Attente ---------- */
   var timer = null, t0 = 0, done = false;
   function showWait() {
+    lienEx(false);
     start.hidden = true; out.hidden = true; wait.hidden = false; t0 = Date.now();
     wait.scrollIntoView({ behavior: 'smooth', block: 'start' });
     var steps = wait.querySelectorAll('li');
@@ -145,15 +146,37 @@
   var TY = US ? { oubli: 'Missing', exclusion: 'Not included', flou: 'Unclear', condition: 'Terms', calcul: 'Math', lecture: 'Hard to read' } : { oubli: 'Oubli', exclusion: 'Non compris', flou: 'Flou', condition: 'Conditions', calcul: 'Calcul', lecture: 'Lecture' };
   var GR = { haute: 0, moyenne: 1, basse: 2 };
 
-  function renderResult(d) {
+  /* Écart d'un poste, calculé ici et non par l'analyse : entre les devis qui le chiffrent vraiment (« inclus » avec un montant). */
+  function chiffre(v) { return v && (v.statut || 'inclus') === 'inclus' && typeof v.montant === 'number' && v.montant > 0 ? v.montant : null; }
+  function ecart(p, refs) {
+    var m = refs.map(function (r) { return chiffre((p.valeurs || []).filter(function (v) { return v.ref === r; })[0]); }).filter(function (x) { return x !== null; });
+    if (m.length < 2) return null;
+    var lo = Math.min.apply(null, m), hi = Math.max.apply(null, m);
+    return { d: hi - lo, pct: Math.round((hi - lo) / lo * 100) };
+  }
+  /* Sous-total des postes chiffrés dans tous les devis. Rien si un poste est « compris ailleurs » : les lignes ne couvrent alors pas la même chose. */
+  function communs(postes, refs) {
+    var n = 0, tot = refs.map(function () { return 0; });
+    for (var i = 0; i < postes.length; i++) {
+      var vs = postes[i].valeurs || [];
+      if (vs.some(function (v) { return v.statut === 'inclus_ailleurs'; })) return null;
+      var m = refs.map(function (r) { return chiffre(vs.filter(function (v) { return v.ref === r; })[0]); });
+      if (m.indexOf(null) < 0) { n++; m.forEach(function (x, k) { tot[k] += x; }); }
+    }
+    return n >= 2 && n < postes.length ? { n: n, tot: tot } : null;
+  }
+
+  function renderResult(d, ex) {
+    lienEx(false);
     wait.hidden = true; start.hidden = true; out.hidden = false;
     var dv = d.devis || [], refs = dv.map(function (x) { return x.ref; });
     var name = {}; dv.forEach(function (x) { name[x.ref] = x.entreprise || x.ref; });
     var cheap = (d.synthese || {}).moins_cher_papier;
     var date = d._date ? new Date(d._date).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     var h = '<div class="wrap">';
+    if (ex) h += '<div class="cp-pass cp-exemple"><strong>' + t('Exemple fictif', 'Made-up example') + '</strong><span>' + t('Les entreprises, les devis et les prix sont inventés. Votre résultat a la même présentation.', 'The contractors, quotes and prices are invented. Your result will look the same.') + '</span><button class="btn btn-mark btn-sm" type="button" data-fermer>' + t('Comparer mes devis', 'Compare my quotes') + '</button></div>';
 
-    h += '<div class="cp-head"><div><p class="crumbs" style="color:var(--ink-soft);margin:0 0 6px">' + t('Comparaison du ', 'Compared on ') + esc(date) + ' · ' + dv.length + t(' devis', ' quotes') + '</p><h2>' + esc((d.projet || {}).titre || t('Comparaison de vos devis', 'Your quote comparison')) + '</h2><p>' + esc((d.projet || {}).resume || '') + '</p></div>' +
+    h += '<div class="cp-head"><div><p class="crumbs" style="color:var(--ink-soft);margin:0 0 6px">' + (ex ? t('Exemple · ', 'Example · ') : t('Comparaison du ', 'Compared on ') + esc(date) + ' · ') + dv.length + t(' devis', ' quotes') + '</p><h2>' + esc((d.projet || {}).titre || t('Comparaison de vos devis', 'Your quote comparison')) + '</h2><p>' + esc((d.projet || {}).resume || '') + '</p></div>' +
       '<div class="cp-actions"><button class="btn btn-mark btn-sm" type="button" data-print>' + t('Télécharger en PDF', 'Save as PDF') + '</button><button class="btn btn-line btn-sm" type="button" data-link>' + t('Copier le lien', 'Copy link') + '</button></div></div>';
 
     var s = d.synthese || {};
@@ -170,26 +193,29 @@
         '<span class="ttc">' + (x.total_ttc != null ? money(x.total_ttc) + ' TTC' : 'TTC non indiqué') + (x.tva_pct != null ? ' · TVA ' + String(x.tva_pct).replace('.', ',') + ' %' : (x.tva_note ? ' · TVA ' + esc(x.tva_note) : '')) + '</span>') +
         '<dl>' + row(t('Acompte', 'Deposit'), x.acompte) + row(t('Délai', 'Schedule'), x.delai) + row(t('Validité', 'Quote valid'), x.validite) + row(t('Garantie', 'Warranty'), x.garantie) + (US ? row('License', x.norme) : '') + (FR || US ? row(t('Assurance', 'Insurance'), x.assurance) : row('Norme', x.norme)) +
         '<dt>' + t('Lecture', 'Legibility') + '</dt><dd class="read-' + esc(x.lecture) + '">' + ({ bonne: t('bonne', 'good'), moyenne: t('moyenne, à vérifier', 'fair, double-check'), difficile: t('difficile, à vérifier', 'poor, double-check') }[x.lecture] || '–') + '</dd>' +
-        '<dt>' + t('Alertes', 'Flags') + '</dt><dd>' + na + '</dd></dl><button class="btn btn-line btn-sm cp-suivre" type="button" data-suivre="' + esc(x.ref) + '">' + t('Suivre mon chantier avec ce devis', 'Track my project with this quote') + '</button></div>';
+        '<dt>' + t('Alertes', 'Flags') + '</dt><dd>' + na + '</dd></dl>' + (ex ? '' : '<button class="btn btn-line btn-sm cp-suivre" type="button" data-suivre="' + esc(x.ref) + '">' + t('Suivre mon chantier avec ce devis', 'Track my project with this quote') + '</button>') + '</div>';
     }).join('') + '</div>';
 
+    var ec = (d.postes || []).map(function (p) { return ecart(p, refs); }), avecEc = ec.some(Boolean), co = communs(d.postes || [], refs);
     h += '<div class="cp-sec">' + t('<h2>Poste par poste</h2><p>Montants hors taxes, tels qu’ils figurent sur les devis. Une case orange signale un poste absent ou non compris&nbsp;: le prix affiché n’est pas comparable tant qu’il manque.</p>', '<h2>Line by line</h2><p>Amounts before sales tax, as shown on the quotes. An orange cell means the item is missing or not included. Until it’s priced, the totals can’t be compared.</p>') + '' +
-      '<div class="scroll"><table class="cp-table' + (dv.length > 4 ? ' cp-table--large' : '') + '"><thead><tr><th scope="col">' + t('Poste', 'Item') + '</th>' + refs.map(function (r) { return '<th scope="col">' + esc(name[r]) + '</th>'; }).join('') + '</tr></thead><tbody>';
-    (d.postes || []).forEach(function (p) {
+      '<div class="scroll"><table class="cp-table' + (dv.length > 4 ? ' cp-table--large' : '') + '"><thead><tr><th scope="col">' + t('Poste', 'Item') + '</th>' + refs.map(function (r) { return '<th scope="col">' + esc(name[r]) + '</th>'; }).join('') + (avecEc ? '<th scope="col">' + t('Écart', 'Gap') + '</th>' : '') + '</tr></thead><tbody>';
+    (d.postes || []).forEach(function (p, i) {
       var by = {}; (p.valeurs || []).forEach(function (v) { by[v.ref] = v; });
       h += '<tr><td>' + esc(p.poste) + (p.remarque ? '<small>' + esc(p.remarque) + '</small>' : '') + '</td>' + refs.map(function (r) {
         var v = by[r] || { statut: 'absent' };
         var st = v.statut || 'inclus';
         var top = (st === 'inclus' || (v.montant != null && st !== 'absent')) ? '<span class="num">' + money(v.montant, false) + '</span>' : '';
         var chip = ST[st] ? '<span class="cp-st cp-st--' + esc(st) + '">' + ST[st] + '</span>' : '';
-        return '<td class="is-' + esc(st) + '">' + top + (top && chip ? '<br>' : '') + chip + (v.detail ? '<small>' + esc(v.detail) + '</small>' : '') + '</td>';
-      }).join('') + '</tr>';
+        return '<td class="is-' + esc(st) + '">' + top + (top && chip ? '<br>' : '') + chip + (v.mesure ? '<small>' + esc(v.mesure) + '</small>' : '') + (v.detail ? '<small>' + esc(v.detail) + '</small>' : '') + '</td>';
+      }).join('') + (avecEc ? '<td class="cp-ecart">' + (ec[i] ? '<span class="num">' + money(ec[i].d, false) + '</span>' + (ec[i].pct ? '<small>+' + ec[i].pct + t(' %', '%') + '</small>' : '') : '–') + '</td>' : '') + '</tr>';
     });
-    h += '</tbody><tfoot><tr><td>' + t('Total HT du devis', 'Quote total before tax') + '</td>' + refs.map(function (r) { var x = dv.filter(function (y) { return y.ref === r; })[0]; return '<td class="num">' + money(x.total_ht, false) + '</td>'; }).join('') + '</tr>' +
-      (dv.some(function (x) { return x.total_ttc != null && (!US || x.total_ttc !== x.total_ht); }) ? '<tr><td>' + t('Total TTC (ce que vous payez)', 'Final total (what you pay)') + '</td>' + dv.map(function (x) { return '<td class="num">' + money(x.total_ttc, false) + '</td>'; }).join('') + '</tr>' : '') + '</tfoot></table></div>' +
+    var vide = avecEc ? '<td></td>' : '';
+    h += '</tbody><tfoot>' + (co ? '<tr class="cp-communs"><td>' + t('Les ' + co.n + ' postes chiffrés dans tous les devis', 'The ' + co.n + ' items priced in every quote') + '</td>' + co.tot.map(function (x) { return '<td class="num">' + money(x, false) + '</td>'; }).join('') + (avecEc ? '<td class="cp-ecart num">' + money(Math.max.apply(null, co.tot) - Math.min.apply(null, co.tot), false) + '</td>' : '') + '</tr>' : '') +
+      '<tr><td>' + t('Total HT du devis', 'Quote total before tax') + '</td>' + refs.map(function (r) { var x = dv.filter(function (y) { return y.ref === r; })[0]; return '<td class="num">' + money(x.total_ht, false) + '</td>'; }).join('') + vide + '</tr>' +
+      (dv.some(function (x) { return x.total_ttc != null && (!US || x.total_ttc !== x.total_ht); }) ? '<tr><td>' + t('Total TTC (ce que vous payez)', 'Final total (what you pay)') + '</td>' + dv.map(function (x) { return '<td class="num">' + money(x.total_ttc, false) + '</td>'; }).join('') + vide + '</tr>' : '') + '</tfoot></table></div>' +
       '<div class="cp-legend">' + [['absent', 'n’apparaît pas', 'isn’t mentioned'], ['exclu', 'exclu par l’entreprise', 'excluded by the contractor'], ['flou', 'impossible à chiffrer', 'can’t be priced'], ['inclus_ailleurs', 'dans une autre ligne', 'covered elsewhere in the quote']].map(function (l) {
         return '<span><span class="cp-st cp-st--' + l[0] + '">' + ST[l[0]] + '</span> ' + t(l[1], l[2]) + '</span>';
-      }).join('') + '</div></div>';
+      }).join('') + '</div>' + (avecEc ? '<p class="cp-help">' + t('Écart&nbsp;: différence entre le prix le plus haut et le plus bas, parmi les devis qui chiffrent le poste. Il peut venir d’une quantité ou d’un matériau différent&nbsp;: comparez les détails avant de négocier.', 'Gap: the difference between the highest and lowest price among the quotes that price the item. It can come from a different quantity or material, so compare the details before you negotiate.') + '</p>' : '') + '</div>';
 
     h += '<div class="cp-sec">' + t('<h2>Points d’attention</h2><p>Oublis, exclusions, mots flous et conditions à faire préciser avant de signer.</p>', '<h2>What to watch</h2><p>Missing items, exclusions, vague wording and terms to clear up before you sign.</p>') + '<div class="cp-alerts">' +
       Object.keys(alertsBy).sort(function (a, b) { return refs.indexOf(a) - refs.indexOf(b); }).map(function (r) {
@@ -210,9 +236,10 @@
       h += '<div class="cp-sec">' + t('<h2>À vérifier sur les devis</h2><p>Ce que l’analyse n’a pas pu lire avec certitude.</p>', '<h2>Check on the quotes</h2><p>What couldn’t be read with certainty.</p>') + '<ul class="cp-check">' +
         d.a_verifier.map(function (a) { return '<li><span><strong>' + esc(name[a.ref] || a.ref) + '</strong>' + t(' : ', ': ') + esc(a.detail) + '</span></li>'; }).join('') + '</ul></div>';
     }
-    h += '<div class="cp-next"><h2 style="margin:0">' + t('Et après la signature&nbsp;?</h2><p>Suivez le budget, les factures, le planning et les défauts depuis votre téléphone. Choisissez le devis que vous signez : ses postes remplissent votre budget. C’est gratuit pendant la bêta, sans compte.', 'What happens after you sign?</h2><p>Track the budget, invoices, schedule and punch list from your phone. Pick the quote you’re signing and its items fill in your budget. It’s free during the beta, with no account.') + '</p>' +
+    if (ex) h += '<div class="cp-next"><h2 style="margin:0">' + t('À vous', 'Your turn') + '</h2><p>' + t('Déposez 2 ou 3 devis pour les mêmes travaux. La première comparaison est gratuite, sans compte.', 'Upload 2 or 3 quotes for the same work. Your first comparison is free, with no account.') + '</p><div class="row"><button class="btn btn-mark" type="button" data-fermer>' + t('Comparer mes devis', 'Compare my quotes') + '</button></div></div>';
+    else h += '<div class="cp-next"><h2 style="margin:0">' + t('Et après la signature&nbsp;?</h2><p>Suivez le budget, les factures, le planning et les défauts depuis votre téléphone. Choisissez le devis que vous signez : ses postes remplissent votre budget. C’est gratuit pendant la bêta, sans compte.', 'What happens after you sign?</h2><p>Track the budget, invoices, schedule and punch list from your phone. Pick the quote you’re signing and its items fill in your budget. It’s free during the beta, with no account.') + '</p>' +
       '<div class="row">' + dv.map(function (x) { return '<button class="btn btn-mark" type="button" data-suivre="' + esc(x.ref) + '">' + t('Suivre avec ', 'Track with ') + esc(x.entreprise || x.ref) + '</button>'; }).join('') + '' + t('<a class="btn btn-line" href="kit-chantier.html">Voir le kit Excel</a><a class="btn btn-line" href="guide-3-devis.html#gratuit">Recevoir le guide gratuit</a>', '<a class="btn btn-line" href="renovation-tracker.html">See the Excel tracker</a><a class="btn btn-line" href="guide-3-quotes.html#gratuit">Get the free guide</a>') + '</div></div>';
-    h += '<p class="cp-disclaimer">' + t('Cette comparaison est une aide à la lecture, faite par une intelligence artificielle à partir des fichiers envoyés (', 'This comparison is a reading aid, made by artificial intelligence from the files you uploaded (') + esc((d._fichiers || []).join(', ')) + t('). Elle peut contenir des erreurs de lecture et ne remplace pas un conseil professionnel. Vérifiez les montants et les points signalés directement sur les devis avant de signer.', '). It can contain reading errors and doesn’t replace professional advice. Check the amounts and the points it flags on the quotes themselves before you sign.') + '</p>';
+    if (!ex) h += '<p class="cp-disclaimer">' + t('Cette comparaison est une aide à la lecture, faite par une intelligence artificielle à partir des fichiers envoyés (', 'This comparison is a reading aid, made by artificial intelligence from the files you uploaded (') + esc((d._fichiers || []).join(', ')) + t('). Elle peut contenir des erreurs de lecture et ne remplace pas un conseil professionnel. Vérifiez les montants et les points signalés directement sur les devis avant de signer.', '). It can contain reading errors and doesn’t replace professional advice. Check the amounts and the points it flags on the quotes themselves before you sign.') + '</p>';
     h += '</div>';
     out.innerHTML = h;
     RES = d;
@@ -242,7 +269,8 @@
 
   out.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.suivre) { suivre(b.dataset.suivre); }
+    if (b.hasAttribute('data-fermer')) { fermerEx(); }
+    else if (b.dataset.suivre) { suivre(b.dataset.suivre); }
     else if (b.hasAttribute('data-print')) { window.print(); }
     else if (b.hasAttribute('data-link')) { copy(location.href, b); }
     else if (b.dataset.copyMail != null) { copy($('#cp-mail-' + b.dataset.copyMail).textContent, b); }
@@ -287,6 +315,26 @@
     }).catch(function () { msg.textContent = ERR.session; });
   } else if (ph) { setPass(ph[1]); history.replaceState(null, '', location.pathname); checkPass(); }
   else checkPass();
+
+  /* ---------- Exemple de résultat (#exemple, ou #example aux États-Unis) ---------- */
+  var HEX = t('#exemple', '#example'), exOuvert = false;
+  function lienEx(oui) { var a = $('#cp-ex-lien'); if (a) a.hidden = !oui; }
+  function montrerEx() {
+    if (!wait.hidden) return;
+    function go() { if (!wait.hidden) return; exOuvert = true; renderResult(window.RKC_EXEMPLE, true); }
+    if (window.RKC_EXEMPLE) return go();
+    var s = document.createElement('script');
+    s.src = '../assets/comparateur-exemple.js?v=1'; s.onload = go;
+    s.onerror = function () { msg.textContent = ERR.reseau; };
+    document.head.appendChild(s);
+  }
+  function cacherEx() { exOuvert = false; out.hidden = true; out.innerHTML = ''; start.hidden = false; lienEx(true); }
+  function fermerEx() { cacherEx(); history.replaceState(null, '', location.pathname); start.scrollIntoView({ block: 'start' }); }
+  window.addEventListener('hashchange', function () {
+    if (location.hash === HEX) { if (!exOuvert && !start.hidden) montrerEx(); }
+    else if (exOuvert) cacherEx();
+  });
+  if (location.hash === HEX) montrerEx();
 
   /* ---------- Ouverture depuis un lien (#r=id.token) ---------- */
   var m = /#r=([a-f0-9]{16})\.([a-f0-9]{24})/.exec(location.hash);
