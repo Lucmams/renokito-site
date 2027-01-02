@@ -230,6 +230,7 @@
     return l.sort(function (a, b) { return a[0] - b[0]; });
   }
 
+  var BTA = '<button type="button" class="btn btn-line btn-sm" data-act="agenda">Add the dates to my calendar</button>';
   var V = {
     resume: function (r, t) {
       var f = aFaire(t), h = tete(esc(c.nom || 'My project'), meta([c.adresse, c.debut && c.fin && '' + jma(c.debut) + ' to ' + jma(c.fin)]));
@@ -250,14 +251,14 @@
           (x.engage ? '<span class="jl"><span class="jg"><i style="width:' + Math.min(100, Math.max(0, Math.round(x.pct * 100))) + '%"></i></span><small>paid ' + sou(x.paye, true) + ' · left ' + sou(x.reste, true) + '</small></span>' : '') + '</button></li>';
       }).join('') + '</ul>';
       h += '<section class="bloc"><h2>Summary</h2><dl class="syn">' + [['Planned budget (all trades)', r.prevu], ['Contingency (' + pc(c.reserve) + ')', r.reserve], ['Real budget (trades and contingency)', r.reel], ['Money available', c.budget], ['Margin', r.marge], ['Total committed', r.engage], ['Contingency left', r.reserveReste]].map(function (x) { return '<div><dt>' + x[0] + '</dt><dd class="num' + (x[1] < 0 ? ' ko' : '') + '">' + sou(x[1]) + '</dd></div>'; }).join('') + '</dl><p class="aide">Set the money available and the contingency in <button type="button" class="lien" data-va="projet">Project</button>.</p></section>';
-      return h;
+      return h + '<section class="bloc"><h2>Another contractor to choose?</h2><p class="aide">Compare the quotes before you sign. The one you pick is added to this project, without touching what you already entered.</p><p class="bts"><a class="btn btn-line btn-sm" href="' + '../compare-quotes.html' + '">Compare quotes</a></p></section>';
     },
     paiements: function (r, t) {
       var rang = { 'Overdue': 0, 'Due': 1, 'Paid': 2, '': 3 }, l = c.paiements.slice().sort(function (a, b) { var x = rang[M.statutPaiement(a, t)], y = rang[M.statutPaiement(b, t)]; return x - y || (x === 2 ? b.paye.localeCompare(a.paye) : (a.echeance || '9').localeCompare(b.echeance || '9')); });
       return tete('Payments', 'Paid ' + sou(r.paye) + ' of ' + sou(r.engage) + ' committed.', 'paiements', 'Add an invoice') + (l.length ? '<ul class="liste">' + l.map(function (x) {
         var s = M.statutPaiement(x, t);
         return ligne('paiements', x, x.desc || x.type || 'Invoice', meta([ent(x), lot(x), s === 'Paid' ? 'paid on ' + jma(x.paye) : x.echeance && 'due ' + jma(x.echeance)]), sou(x.montant, true), pill(s));
-      }).join('') + '</ul>' : vide('Log every invoice when it arrives, with its due date. Once you’ve paid it, add the date.')) +
+      }).join('') + '</ul>' : vide('Log every invoice when it arrives, with its due date. Once you’ve paid it, add the date.')) + (c.paiements.some(function (x) { return M.statutPaiement(x, t) === 'Due' && x.echeance; }) ? '<p class="bts">' + BTA + '</p>' : '') +
         '<p class="aide">' + 'Get a lien waiver with each payment, and don’t make the final payment without the final waivers from the contractor and the subcontractors.' + '</p>';
     },
     supplements: function (r, t) {
@@ -270,8 +271,8 @@
     planning: function (r, t) {
       var l = c.taches.slice().sort(function (a, b) { return (a.debut || '9').localeCompare(b.debut || '9') || (a.fin || '9').localeCompare(b.fin || '9'); }), ds = [];
       var h = tete('Schedule', c.taches.length ? r.finies + ' of ' + pl(c.taches.length, 'task done', 'tasks done') + ', progress ' + pc(r.avance) + '.' : '', 'taches', 'Add a task');
-      var prep = M.etapes(c).length ? '<p class="bts"><button type="button" class="btn btn-line btn-sm" data-act="etapes">Build it from my trades</button></p>' : '';
-      if (!l.length) return h + vide('Add the main steps with their dates. Get them from your contractor in writing, so you have a reference if things run late.') + prep;
+      var prep = M.etapes(c).length ? '<button type="button" class="btn btn-line btn-sm" data-act="etapes">Build it from my trades</button>' : '';
+      if (!l.length) return h + vide('Add the main steps with their dates. Get them from your contractor in writing, so you have a reference if things run late.') + (prep && '<p class="bts">' + prep + '</p>');
       l.forEach(function (x) { if (x.debut) ds.push(x.debut); if (x.fin) ds.push(x.fin); });
       var a, z, axe = '', auj = '';
       if (ds.length) {
@@ -285,7 +286,7 @@
         var retard = x.statut !== 'Done' && x.fin && x.fin < t, b = '';
         if (x.debut && x.fin) b = '<span class="fr">' + auj + '<i class="' + (x.statut === 'Done' ? 'ok' : x.statut === 'Blocked' || retard ? 'ko' : '') + '" style="left:' + (100 * (M.jour(x.debut) - a) / (z - a)).toFixed(2) + '%;width:' + (100 * M.duree(x) / (z - a)).toFixed(2) + '%"><s style="width:' + Math.round((x.avance || 0) * 100) + '%"></s></i></span>';
         return '<li><button type="button" class="lg" data-edite="taches:' + x.id + '"><span class="g"><b>' + esc(x.nom) + '</b><small>' + meta([x.debut && x.fin ? jma(x.debut, true) + ' to ' + jma(x.fin, true) + ' (' + M.duree(x) + ' d)' : 'dates to set', ent(x)]) + '</small></span><span class="d">' + pill(retard && x.statut !== 'Blocked' ? 'Overdue' : x.statut) + (x.avance && x.avance < 1 ? '<small class="num">' + pc(x.avance) + '</small>' : '') + '</span>' + b + '</button></li>';
-      }).join('') + '</ul>' + prep;
+      }).join('') + '</ul><p class="bts">' + prep + BTA + '</p>';
     },
     carnet: function () {
       var l = c.carnet.slice().sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
@@ -436,6 +437,37 @@
     });
   }
 
+  /* ---------- Dates à mettre dans l'agenda du téléphone (fichier .ics) ---------- */
+  function dates(t) {
+    var g = [['Invoices to pay', 'reminder 3 days before', []], ['Schedule steps', 'reminder the day before', []], ['Defects to report', 'reminder 7 days before', []]];
+    function corps(l) { return l.filter(Boolean).join('\n'); }
+    c.paiements.forEach(function (x) {
+      if (M.statutPaiement(x, t) === 'Due' && x.echeance) g[0][2].push({ id: x.id, debut: x.echeance, titre: 'To pay: ' + (x.desc || lot(x) || 'Invoice') + ' (' + sou(x.montant) + ')', texte: corps([ent(x), x.num && 'Invoice #: ' + x.num, c.nom]), rappel: 3 });
+    });
+    c.taches.forEach(function (x) {
+      var d = x.debut || x.fin, f = x.fin || x.debut;
+      if (x.statut !== 'Done' && d && d <= f && f >= t) g[1][2].push({ id: x.id, debut: d, fin: f, titre: x.nom, texte: corps([ent(x), c.nom]), rappel: 1 });
+    });
+    c.controles.forEach(function (x) {
+      var f = M.limite(c, x);
+      if (M.statutControle(c, x, t) === 'To report' && f) g[2][2].push({ id: x.id, debut: f, titre: 'Last day to report: ' + x.element + (x.piece ? ' (' + x.piece + ')' : ''), texte: corps([x.defaut, ent(x), c.nom]), rappel: 7 });
+    });
+    return g.filter(function (x) { return x[2].length; });
+  }
+  function agenda() {
+    var g = dates(M.auj());
+    if (!g.length) return dis('No upcoming dates. Add a due date to an invoice or dates to a task.', true);
+    var form = boite('Add the dates to my calendar', '<p class="aide et-i">You get a file to open with the calendar on your phone or computer. Nothing is sent to us.</p><ul class="etp">' + g.map(function (x, i) { return '<li><label class="etc"><input type="checkbox" data-i="' + i + '" checked><span>' + x[0] + '<small>' + pl(x[2].length, 'date', 'dates') + ', ' + x[1] + '</small></span></label></li>'; }).join('') + '</ul><p class="aide">With Google Calendar, import the file from a computer: Settings, then “Import & export”. Google may ignore the reminders in the file.</p><p class="aide">Your calendar doesn’t follow your changes by itself. If a date moves, create a new file and check that the old date is gone.</p><span class="err"></span>',
+      '<button type="submit" class="btn btn-mark">Create the file</button>');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var l = g.reduce(function (s, x, i) { return $('[data-i="' + i + '"]', form).checked ? s.concat(x[2]) : s; }, []);
+      if (!l.length) { $('.corps > .err', form).textContent = 'Check at least one line.'; return; }
+      telecharge(new Blob([M.ics(l)], { type: 'text/calendar;charset=utf-8' }), nomFichier('ics'));
+      ferme(); dis('File created: ' + pl(l.length, 'date', 'dates') + '. Open it to add it to your calendar.', true);
+    });
+  }
+
   /* ---------- Écran d'accueil et usage hors connexion ---------- */
   var invite = null, installee = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); invite = e; if (c && page === 'projet' && !dlg.open) dessine(); });
@@ -528,7 +560,7 @@
   function panne() { dis('Saving failed. In private browsing, or if storage is full, the app can’t keep your data.', true); }
 
   var ACT = {
-    nouveau: function () { reglages(null); }, reglages: function () { reglages(c); }, plus: plus, pdf: imprime, etapes: etapes, installer: installer,
+    nouveau: function () { reglages(null); }, reglages: function () { reglages(c); }, plus: plus, pdf: imprime, etapes: etapes, agenda: agenda, installer: installer,
     sauver: function () { sauver().catch(function () { dis('The backup failed.', true); }); },
     excel: function () { try { telecharge(X.exporte(c), nomFichier('xlsx')); dis('Excel file created.'); } catch (e) { dis('The export failed.', true); } },
     importer: function () { $('#fichier').click(); }, tout: function () { filtre.tout = true; dessine(); },
@@ -555,7 +587,7 @@
 
   /* ---------- Devis choisi dans le comparateur (déposé par la page du comparateur, même navigateur) ---------- */
   function depuisComparateur() {
-    var j = null; try { j = JSON.parse(localStorage.getItem('rk-quote-chosen-us')); localStorage.removeItem('rk-quote-chosen-us'); } catch (e) {}
+    var j = null; try { j = JSON.parse(localStorage.getItem('rk-quote-chosen-us')); } catch (e) {}
     if (!j || !Array.isArray(j.postes) || !j.postes.length) return null;
     var k = typeof j.facteur === 'number' && j.facteur >= 1 && j.facteur < 1.5 ? j.facteur : 1, e = M.id(), o = M.nouveau('us'), s = 0;
     var lots = j.postes.slice(0, 60).map(function (p) {
@@ -567,13 +599,39 @@
     return M.nettoie(o);
   }
 
+  function oublieDevis() { try { localStorage.removeItem('rk-quote-chosen-us'); } catch (e) {} }
+  function nouveauDevis(d) { return ajouteChantier(d).then(function () { oublieDevis(); va('budget'); dis('Quote imported: ' + pl(d.lots.length, 'item', 'items') + '. Check the amounts against the signed contract.', true); }); }
+  /* Un chantier existe déjà : on demande où ranger le devis. Fenêtre fermée sans choix : la question revient à la prochaine ouverture. */
+  function rangeDevis(d, l) {
+    var form = boite('Where should this quote go?', '<p class="aide et-i">' + esc(d.entreprises[0].nom) + ', ' + pl(d.lots.length, 'poste', 'postes') + '.</p><ul class="etp">' + l.map(function (x, i) { return '<li><label class="etc"><input type="radio" name="ou" value="' + i + '"' + (i ? '' : ' checked') + '><span>' + esc(x.nom || 'My project') + '<small>' + 'add to this project' + '</small></span></label></li>'; }).join('') + '<li><label class="etc"><input type="radio" name="ou" value="n"><span>New project<small>' + 'the others don’t change' + '</small></span></label></li></ul><p class="aide">Amounts you already entered are not replaced.</p>',
+      '<button type="button" class="btn btn-line" data-non>Don’t import it</button><button type="submit" class="btn btn-mark">Add the quote</button>');
+    $('[data-non]', form).addEventListener('click', function () { oublieDevis(); ferme(); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = form.querySelector('[name=ou]:checked').value;
+      if (v === 'n') { ferme(); nouveauDevis(d).catch(panne); return; }
+      var o = l[+v], avant = JSON.stringify([o.lots, o.entreprises]), r = M.ajouteDevis(o, d);
+      o.maj = Date.now();
+      range(o).then(function () {
+        oublieDevis(); ouvreChantier(o); va('budget');
+        dis('Quote added: ' + pl(r.ajoutes + r.remplis, 'trade', 'trades') + '. Check the amounts against the signed contract.', true, 'Undo', function () {
+          if (!c || c.id !== o.id) return;
+          var a = JSON.parse(avant); c.lots = a[0]; c.entreprises = a[1]; garde().then(dessine);
+        });
+      }).catch(panne);
+    });
+  }
+
   /* ---------- Départ ---------- */
   ouvre().then(function (b) {
     base = b;
     var d = depuisComparateur();
-    if (d) return ajouteChantier(d).then(function () { va('budget'); dis('Quote imported: ' + pl(d.lots.length, 'item', 'items') + '. Check the amounts against the signed contract.', true); });
     var i = null; try { i = localStorage.getItem('rk-project-us'); } catch (e) {}
-    return (i ? bd('chantiers', 'readonly', function (s) { return s.get(i); }) : Promise.resolve(null)).then(function (o) { c = o || null; if (c) va(location.hash.slice(1) || 'resume', true); else dessine(); });
+    return (i ? bd('chantiers', 'readonly', function (s) { return s.get(i); }) : Promise.resolve(null)).then(function (o) { c = o || null; if (c) va(location.hash.slice(1) || 'resume', true); else dessine(); return d ? tous() : []; }).then(function (l) {
+      if (!d) return;
+      l = l.filter(function (x) { return !x.exemple && x.pays === d.pays; });
+      if (l.length) rangeDevis(d, l); else return nouveauDevis(d);
+    });
   }).catch(function () { c = null; dessineNav(); $('#accueil').hidden = false; panne(); }).then(function () { document.body.classList.add('pret'); });
   /* Deux onglets ouverts : on reprend la version la plus récente au retour. */
   document.addEventListener('visibilitychange', function () {

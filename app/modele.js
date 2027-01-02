@@ -165,6 +165,50 @@
     var d = debut;
     return l.map(function (x) { if (!d || !x.jours) return { debut: '', fin: '' }; var r = { debut: d, fin: plus(d, x.jours - 1) }; d = plus(r.fin, 1); return r; });
   }
-  g.RKM = { etapes: etapes, enchaine: enchaine, PAYS: PAYS, SCHEMA: SCHEMA, PROJET: PROJET, id: id, auj: auj, jour: jour, plus: plus, estDate: estDate, nombre: nombre, nettoie: nettoie, nouveau: nouveau, trouve: trouve, nomDe: nomDe,
+  /* Ajoute à un chantier le contenu d'un autre (le devis choisi dans le comparateur).
+     Un lot du même nom sans montant signé ni entreprise est rempli ; sinon, le lot est ajouté à côté. Rien n'est remplacé. */
+  function cle(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function ajouteDevis(c, d) {
+    var ents = {}, pris = {}, r = { ajoutes: 0, remplis: 0 };
+    d.entreprises.forEach(function (e) {
+      var deja = cle(e.nom) && c.entreprises.filter(function (x) { return cle(x.nom) === cle(e.nom); })[0];
+      if (deja) ents[e.id] = deja.id; else { c.entreprises.push(e); ents[e.id] = e.id; }
+    });
+    var avant = c.lots.slice();
+    d.lots.forEach(function (l) {
+      var ent = ents[l.ent] || '', memes = avant.filter(function (x) { return cle(x.nom) === cle(l.nom); }), x = memes.filter(function (y) { return y.signe == null && !y.ent && !pris[y.id]; })[0];
+      if (l.signe == null && memes.length) return;
+      if (x) {
+        pris[x.id] = 1; x.signe = l.signe; x.ent = ent; if (x.prevu == null) x.prevu = l.prevu;
+        if (l.note) x.note = x.note ? x.note + '\n' + l.note : l.note;
+        r.remplis++;
+      } else {
+        c.lots.push({ id: l.id, nom: l.nom + (memes.length && ent ? ' (' + nomDe(c, 'entreprises', ent) + ')' : ''), ent: ent, prevu: l.prevu, signe: l.signe, note: l.note });
+        r.ajoutes++;
+      }
+    });
+    return r;
+  }
+
+  /* Fichier d'agenda (.ics, RFC 5545), journées entières. l : [{ id, debut, fin, titre, texte, rappel (jours avant, à 9 h) }].
+     Le même point garde le même identifiant d'un export à l'autre. */
+  function ics(l, quand) {
+    var enc = new TextEncoder(), d = new Date(quand || Date.now()), tampon = d.toISOString().replace(/[-:]|\.\d+/g, '');
+    function txt(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1'); }
+    function pli(s) {
+      var out = '', n = 0;
+      Array.from(s).forEach(function (x) { var o = enc.encode(x).length; if (n + o > 73) { out += '\r\n '; n = 1; } out += x; n += o; });
+      return out;
+    }
+    function j(s) { return s.replace(/-/g, ''); }
+    var s = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//renokito//app//', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+    l.forEach(function (x) {
+      s.push('BEGIN:VEVENT', 'UID:' + x.id + '@renokito.com', 'DTSTAMP:' + tampon, 'SEQUENCE:' + Math.floor(d.getTime() / 60000), 'DTSTART;VALUE=DATE:' + j(x.debut), 'DTEND;VALUE=DATE:' + j(plus(x.fin || x.debut, 1)), 'SUMMARY:' + txt(x.titre));
+      if (x.texte) s.push('DESCRIPTION:' + txt(x.texte));
+      s.push('TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + txt(x.titre), 'TRIGGER:-P' + (x.rappel > 1 ? x.rappel - 1 + 'D' : '') + 'T15H', 'END:VALARM', 'END:VEVENT');
+    });
+    return s.concat('END:VCALENDAR', '').map(pli).join('\r\n');
+  }
+  g.RKM = { ajouteDevis: ajouteDevis, ics: ics, etapes: etapes, enchaine: enchaine, PAYS: PAYS, SCHEMA: SCHEMA, PROJET: PROJET, id: id, auj: auj, jour: jour, plus: plus, estDate: estDate, nombre: nombre, nettoie: nettoie, nouveau: nouveau, trouve: trouve, nomDe: nomDe,
     statutPaiement: statutPaiement, alerteSupplement: alerteSupplement, duree: duree, limite: limite, statutControle: statutControle, calcule: calcule };
 })(typeof window !== 'undefined' ? window : globalThis);
